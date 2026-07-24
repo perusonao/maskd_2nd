@@ -11,6 +11,11 @@ class MaskdApp extends StatelessWidget {
       title: 'MASKD',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.85,
+        maxScaleFactor: 1.25,
+        child: child!,
+      ),
       home: const HomeScreen(),
     );
   }
