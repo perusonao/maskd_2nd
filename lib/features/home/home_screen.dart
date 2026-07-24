@@ -3,6 +3,8 @@ import 'package:maskd_2nd/features/game/game_screen.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_screen.dart';
 import 'package:maskd_2nd/shared/layout/portrait_app_frame.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
+import 'package:maskd_2nd/shared/widgets/maskd_chrome.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -10,56 +12,87 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PortraitAppFrame(
-      child: Column(
-        children: [
-          const Spacer(flex: 2),
-          const Icon(Icons.theater_comedy, size: 58),
-          const SizedBox(height: 10),
-          Text('MASKD', style: Theme.of(context).textTheme.displaySmall),
-          Text(
-            'READ THE MASK',
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(letterSpacing: 3),
+      padding: EdgeInsets.zero,
+      child: MaskdBackground(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          child: Column(
+            children: [
+              const _HomeHeader(),
+              const SizedBox(height: 8),
+              const GoldDivider(label: 'CHOOSE YOUR MASK'),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: _ModeButton(
+                        key: const Key('tutorial-mode'),
+                        icon: Icons.theater_comedy_outlined,
+                        title: 'チュートリアル',
+                        label: 'TRAINING',
+                        description: '仮面の読み方を学ぶ\n7つの訓練で基本を習得',
+                        recommended: true,
+                        onPressed: () => _open(context, const TutorialScreen()),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Expanded(
+                      child: _ModeButton(
+                        key: const Key('beginner-mode'),
+                        icon: Icons.shield_outlined,
+                        title: '鉄壁仮面ゼファ',
+                        label: 'CPU 初級',
+                        description: '守りを好む慎重な仮面\nその癖を見抜け',
+                        onPressed: () => _open(
+                          context,
+                          const GameScreen(mode: GameMode.cpuBeginner),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Expanded(
+                      child: _ModeButton(
+                        key: const Key('intermediate-mode'),
+                        icon: Icons.auto_awesome_outlined,
+                        title: '技巧仮面アルル',
+                        label: 'CPU 中級',
+                        description: 'ブラフを操る技巧の仮面\n行動の裏を読め',
+                        onPressed: () => _open(
+                          context,
+                          const GameScreen(mode: GameMode.cpuIntermediate),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Expanded(
+                      child: _ModeButton(
+                        key: const Key('online-mode'),
+                        icon: Icons.public,
+                        title: 'オンライン対戦',
+                        label: '準備中',
+                        description: '世界中のプレイヤーと対戦\n真の仮面を見抜け',
+                        onPressed: () =>
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('オンライン対戦は準備中です')),
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'Ver.1.9.0  •  THE DUEL OF MASKS',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.goldDark,
+                  fontSize: 9,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
           ),
-          const Spacer(),
-          _ModeButton(
-            key: const Key('tutorial-mode'),
-            icon: Icons.school_outlined,
-            title: 'チュートリアル',
-            subtitle: '遊びながら7つの駆け引きを学ぶ',
-            onPressed: () => _open(context, const TutorialScreen()),
-          ),
-          _ModeButton(
-            key: const Key('beginner-mode'),
-            icon: Icons.shield_outlined,
-            title: 'CPU 初級',
-            subtitle: '読みやすい鉄壁仮面ゼファ',
-            onPressed: () =>
-                _open(context, const GameScreen(mode: GameMode.cpuBeginner)),
-          ),
-          _ModeButton(
-            key: const Key('intermediate-mode'),
-            icon: Icons.psychology_outlined,
-            title: 'CPU 中級',
-            subtitle: 'ブラフを操る技巧仮面アルル',
-            onPressed: () => _open(
-              context,
-              const GameScreen(mode: GameMode.cpuIntermediate),
-            ),
-          ),
-          _ModeButton(
-            key: const Key('online-mode'),
-            icon: Icons.public,
-            title: 'オンライン対戦',
-            subtitle: '準備中',
-            onPressed: () => ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('オンライン対戦は準備中です'))),
-          ),
-          const Spacer(flex: 2),
-          Text('Ver.1.9.0', style: Theme.of(context).textTheme.labelSmall),
-        ],
+        ),
       ),
     );
   }
@@ -73,53 +106,133 @@ class _ModeButton extends StatelessWidget {
   const _ModeButton({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    required this.label,
+    required this.description,
     required this.onPressed,
+    this.recommended = false,
     super.key,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String label;
+  final String description;
   final VoidCallback onPressed;
+  final bool recommended;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: SizedBox(
-        width: double.infinity,
-        height: 58,
-        child: FilledButton.tonal(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+    return OrnatePanel(
+      onTap: onPressed,
+      padding: EdgeInsets.zero,
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(7),
+            child: MaskPortrait(icon: icon, size: 58),
           ),
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      if (recommended) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: AppColors.gold),
+                          ),
+                          child: const Text(
+                            'まずはここから',
+                            style: TextStyle(
+                              color: AppColors.goldBright,
+                              fontSize: 8,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.gold,
+                      fontSize: 9,
+                      letterSpacing: 1.4,
                     ),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(fontSize: 10),
+                  ),
+                ],
               ),
-              const Icon(Icons.chevron_right),
-            ],
+            ),
           ),
-        ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 9),
+            child: Icon(Icons.chevron_right, color: AppColors.gold, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 106,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.theater_comedy, size: 34, color: AppColors.gold),
+          Text(
+            'MASKD',
+            style: Theme.of(
+              context,
+            ).textTheme.displaySmall?.copyWith(fontSize: 30),
+          ),
+          Text(
+            'READ THE MASK',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.gold,
+              fontSize: 9,
+              letterSpacing: 3,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '「仮面の下に、真実はない。」',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontSize: 10),
+          ),
+        ],
       ),
     );
   }

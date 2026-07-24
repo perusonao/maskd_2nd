@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
 
 class SpecialCardIndicator extends StatelessWidget {
   const SpecialCardIndicator({
@@ -17,17 +18,24 @@ class SpecialCardIndicator extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        Icon(
+          label == '撤退' ? Icons.smoke_free_outlined : Icons.flash_on,
+          size: 12,
+          color: AppColors.textMuted,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          '$label ×$remaining',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 9),
+        ),
         const SizedBox(width: 4),
         for (var index = 0; index < maximum; index++)
           Padding(
             padding: const EdgeInsets.only(right: 2),
             child: Icon(
-              Icons.square_rounded,
-              size: 9,
-              color: index < remaining
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).disabledColor,
+              Icons.diamond,
+              size: 7,
+              color: index < remaining ? AppColors.gold : AppColors.disabled,
             ),
           ),
       ],

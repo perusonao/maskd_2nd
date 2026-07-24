@@ -1,40 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
 
 abstract final class AppTheme {
-  static const _background = Color(0xFF101114);
-  static const _surface = Color(0xFF191B20);
-  static const _primary = Color(0xFFE8E1D5);
-
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: _primary,
+      seedColor: AppColors.gold,
       brightness: Brightness.dark,
-      surface: _surface,
+      surface: AppColors.surfaceRaised,
+      primary: AppColors.gold,
+      onPrimary: AppColors.background,
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: _background,
+      scaffoldBackgroundColor: AppColors.background,
+      splashColor: AppColors.gold.withValues(alpha: .12),
+      highlightColor: AppColors.gold.withValues(alpha: .06),
+      dividerColor: AppColors.goldDark,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          foregroundColor: AppColors.background,
+          backgroundColor: AppColors.gold,
+          shape: const BeveledRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(3)),
           ),
           minimumSize: const Size(48, 44),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          foregroundColor: AppColors.ivory,
+          side: const BorderSide(color: AppColors.goldDark),
+          shape: const BeveledRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(3)),
           ),
           minimumSize: const Size(48, 44),
         ),
       ),
       textTheme: const TextTheme(
-        displaySmall: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 4),
+        displaySmall: TextStyle(
+          color: AppColors.goldBright,
+          fontFamily: 'serif',
+          fontWeight: FontWeight.w600,
+          letterSpacing: 5,
+        ),
+        titleLarge: TextStyle(
+          color: AppColors.ivory,
+          fontFamily: 'serif',
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.2,
+        ),
+        titleMedium: TextStyle(
+          color: AppColors.ivory,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyMedium: TextStyle(color: AppColors.ivory, height: 1.35),
+        bodySmall: TextStyle(color: AppColors.textMuted, height: 1.3),
+        labelLarge: TextStyle(fontWeight: FontWeight.w700, letterSpacing: .6),
+        labelSmall: TextStyle(color: AppColors.textMuted),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AppColors.surfaceRaised,
+        contentTextStyle: TextStyle(color: AppColors.ivory),
+        shape: Border(top: BorderSide(color: AppColors.goldDark)),
       ),
     );
   }

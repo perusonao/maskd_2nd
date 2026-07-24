@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
 import 'package:maskd_2nd/features/game/game_screen.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/widgets/game_card_widget.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_controller.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_state.dart';
 import 'package:maskd_2nd/shared/layout/portrait_app_frame.dart';
+import 'package:maskd_2nd/shared/widgets/maskd_chrome.dart';
 
 class TutorialScreen extends ConsumerWidget {
   const TutorialScreen({super.key});
@@ -25,129 +27,380 @@ class TutorialScreen extends ConsumerWidget {
     }
 
     return PortraitAppFrame(
-      child: Column(
-        children: [
-          Row(
+      padding: EdgeInsets.zero,
+      child: MaskdBackground(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+          child: Column(
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
+              _TrainingHeader(
+                lesson: state.lesson,
+                onClose: () => Navigator.of(context).pop(),
               ),
-              Expanded(child: LinearProgressIndicator(value: state.lesson / 7)),
-              const SizedBox(width: 12),
-              Text('${state.lesson}/7'),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            state.title,
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 14),
-          Text(state.prompt, textAlign: TextAlign.center),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GameCardWidget(
-                card: state.cpuCard,
-                faceDown:
-                    state.result == null &&
-                    state.step != TutorialStep.chooseAmbush,
+              const SizedBox(height: 7),
+              Text(
+                _trialOrdinal(state.lesson),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.gold,
+                  letterSpacing: 2,
+                ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('VS'),
+              Text(
+                _trialTitle(state.lesson),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontSize: 19),
               ),
-              GameCardWidget(
-                card: state.selectedCard,
-                faceDown:
-                    state.selectedCard != null &&
-                    state.result == null &&
-                    !state.cardReturned,
+              Text(
+                state.title,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(fontSize: 10),
               ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (state.step == TutorialStep.chooseCard)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: state.playerCards
-                  .map(
-                    (card) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      child: GameCardWidget(
-                        card: card,
-                        onTap: () => controller.selectCard(card),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          if (state.step == TutorialStep.chooseRetreat)
-            FilledButton(
-              onPressed: controller.retreat,
-              child: const Text('撤退する'),
-            ),
-          if (state.step == TutorialStep.chooseAction)
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: controller.freeBattle,
-                    child: const Text('決戦'),
+              const SizedBox(height: 5),
+              OrnatePanel(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    state.prompt,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(fontSize: 12),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: state.retreatsRemaining > 0
-                        ? controller.freeRetreat
-                        : null,
-                    child: Text('撤退 (${state.retreatsRemaining})'),
+              ),
+              const SizedBox(height: 7),
+              Expanded(flex: 5, child: _TutorialDuel(state: state)),
+              const SizedBox(height: 6),
+              Expanded(
+                flex: 3,
+                child: _TutorialControls(state: state, controller: controller),
+              ),
+              if (state.lesson == 7 && state.step != TutorialStep.result)
+                TextButton.icon(
+                  onPressed: () => _showHint(context, controller.hint),
+                  icon: const Icon(
+                    Icons.visibility_outlined,
+                    size: 16,
+                    color: AppColors.gold,
+                  ),
+                  label: const Text(
+                    'ヒント',
+                    style: TextStyle(color: AppColors.gold),
                   ),
                 ),
-              ],
-            ),
-          if (state.step == TutorialStep.chooseAmbush)
-            FilledButton(
-              onPressed: controller.ambush,
-              child: const Text('奇襲する'),
-            ),
-          if (state.step == TutorialStep.result) ...[
-            if (state.learning != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(state.learning!, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showHint(BuildContext context, String hint) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surfaceRaised,
+        shape: const BeveledRectangleBorder(),
+        title: const Text('仮面を読むヒント'),
+        content: Text(hint),
+      ),
+    );
+  }
+}
+
+class _TrainingHeader extends StatelessWidget {
+  const _TrainingHeader({required this.lesson, required this.onClose});
+
+  final int lesson;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            SizedBox(
+              width: 36,
+              height: 36,
+              child: IconButton(
+                tooltip: '閉じる',
+                padding: EdgeInsets.zero,
+                onPressed: onClose,
+                icon: const Icon(
+                  Icons.close,
+                  color: AppColors.textMuted,
+                  size: 19,
                 ),
               ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: controller.next,
-              child: Text(state.lesson == 7 ? '続ける' : '次へ'),
             ),
+            Expanded(
+              child: Text(
+                'TRAINING $lesson/7',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.goldBright,
+                  letterSpacing: 2.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 36),
           ],
-          if (state.lesson == 7 && state.step != TutorialStep.result)
-            TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('ヒント'),
-                  content: Text(controller.hint),
-                ),
+        ),
+        Row(
+          children: List.generate(
+            7,
+            (index) => Expanded(
+              child: Container(
+                height: 3,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                color: index < lesson
+                    ? AppColors.gold
+                    : AppColors.goldDark.withValues(alpha: .35),
               ),
-              child: const Text('ヒント'),
             ),
-          const Spacer(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TutorialDuel extends StatelessWidget {
+  const _TutorialDuel({required this.state});
+
+  final TutorialState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final revealed =
+        state.result != null || state.step == TutorialStep.chooseAmbush;
+    return OrnatePanel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          Text(
+            '訓練官',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.gold,
+              letterSpacing: 1.2,
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: animation, child: child),
+            ),
+            child: GameCardWidget(
+              key: ValueKey('cpu-${state.cpuCard}-$revealed'),
+              card: state.cpuCard,
+              faceDown: !revealed,
+              compact: true,
+            ),
+          ),
+          const _VsMark(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            transitionBuilder: (child, animation) => SlideTransition(
+              position: Tween(
+                begin: const Offset(0, .35),
+                end: Offset.zero,
+              ).animate(animation),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: GameCardWidget(
+              key: ValueKey(
+                'player-${state.selectedCard}-${state.cardReturned}',
+              ),
+              card: state.selectedCard,
+              faceDown:
+                  state.selectedCard != null &&
+                  state.result == null &&
+                  !state.cardReturned,
+              compact: true,
+            ),
+          ),
+          Text(
+            'あなた',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.gold,
+              letterSpacing: 1.2,
+            ),
+          ),
         ],
       ),
     );
+  }
+}
+
+class _VsMark extends StatelessWidget {
+  const _VsMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: AppColors.goldDark)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            'VS',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.goldBright,
+              fontSize: 16,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ),
+        const Expanded(child: Divider(color: AppColors.goldDark)),
+      ],
+    );
+  }
+}
+
+class _TutorialControls extends StatelessWidget {
+  const _TutorialControls({required this.state, required this.controller});
+
+  final TutorialState state;
+  final TutorialController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.step == TutorialStep.chooseCard) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '手札',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.gold,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: state.playerCards
+                .map(
+                  (card) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: GameCardWidget(
+                      card: card,
+                      compact: true,
+                      onTap: () => controller.selectCard(card),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      );
+    }
+    if (state.step == TutorialStep.chooseRetreat) {
+      return Center(
+        child: SizedBox(
+          width: double.infinity,
+          child: MetalActionButton(
+            title: '撤退する',
+            subtitle: 'カードを温存する  •  残り${state.retreatsRemaining}回',
+            icon: Icons.smoke_free_outlined,
+            danger: true,
+            onPressed: controller.retreat,
+          ),
+        ),
+      );
+    }
+    if (state.step == TutorialStep.chooseAction) {
+      return Center(
+        child: Row(
+          children: [
+            Expanded(
+              child: MetalActionButton(
+                title: '決戦',
+                subtitle: '勝負を決する',
+                icon: Icons.colorize,
+                onPressed: controller.freeBattle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: MetalActionButton(
+                title: '撤退 ×${state.retreatsRemaining}',
+                subtitle: 'カードを温存する',
+                icon: Icons.smoke_free_outlined,
+                danger: true,
+                onPressed: state.retreatsRemaining > 0
+                    ? controller.freeRetreat
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (state.step == TutorialStep.chooseAmbush) {
+      return Center(
+        child: SizedBox(
+          width: double.infinity,
+          child: MetalActionButton(
+            title: '奇襲する',
+            subtitle: '逃げる仮面を追う  •  残り1回',
+            icon: Icons.flash_on,
+            onPressed: controller.ambush,
+          ),
+        ),
+      );
+    }
+    if (state.step == TutorialStep.result) {
+      final hit = state.result?.outcome == BattleOutcome.playerWin;
+      return OrnatePanel(
+        highlighted: hit,
+        padding: const EdgeInsets.all(9),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (hit)
+              const Text(
+                '読みが的中！',
+                style: TextStyle(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            if (state.learning != null)
+              Text(
+                state.learning!,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontSize: 10),
+              ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: MetalActionButton(
+                title: state.lesson == 7 ? '続ける' : '次へ',
+                compact: true,
+                onPressed: controller.next,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -159,28 +412,80 @@ class _TutorialCompleted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PortraitAppFrame(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.workspace_premium, size: 72),
-          const SizedBox(height: 16),
-          Text('訓練完了', style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 12),
-          const Text('相手の行動を読めれば、勝率は大きく変わります。', textAlign: TextAlign.center),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: onBeginner,
-              child: const Text('CPU初級へ'),
+      padding: EdgeInsets.zero,
+      child: MaskdBackground(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Center(
+            child: OrnatePanel(
+              padding: const EdgeInsets.all(24),
+              highlighted: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.workspace_premium,
+                    size: 64,
+                    color: AppColors.gold,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'TRAINING COMPLETE',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.gold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  Text(
+                    '訓練完了',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: AppColors.ivory,
+                      fontFamily: 'serif',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    '相手の行動を読めれば、\n勝率は大きく変わります。',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: MetalActionButton(
+                      title: '鉄壁仮面ゼファへ挑む',
+                      subtitle: 'CPU 初級へ',
+                      icon: Icons.shield_outlined,
+                      onPressed: onBeginner,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text(
+                      'ホームへ',
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ホームへ'),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
+
+String _trialOrdinal(int lesson) {
+  const values = ['第一', '第二', '第三', '第四', '第五', '第六', '第七'];
+  return '${values[lesson - 1]}の試練';
+}
+
+String _trialTitle(int lesson) => switch (lesson) {
+  1 => '仮面を選べ',
+  2 => '相性を見抜け',
+  3 => '数の力を測れ',
+  4 => '退路を選べ',
+  5 => '奇襲を放て',
+  6 => '勝利の価値を知れ',
+  _ => '仮面の意図を読め',
+};
