@@ -2,6 +2,12 @@
 
 スマートフォン縦画面向けの1対1心理戦カードゲームです。Flutter Webを最初の対象とし、Android/iOSへ展開できる構造で実装しています。
 
+## スマホで遊ぶ
+
+[MASKDをブラウザで起動する](https://perusonao.github.io/maskd_2nd/)
+
+スマートフォンでは縦向きで開いてください。ホーム画面へ追加すると、PWAとしてアプリに近い表示で起動できます。
+
 ## 実装モード
 
 - チュートリアル：操作→結果→1つの学びで進む全7 Lesson
@@ -87,3 +93,5 @@ flutter analyze
 flutter test
 flutter build web
 ```
+
+`main`へpushすると、GitHub Actionsが`/maskd_2nd/`をベースパスとしてWeb版をビルドし、GitHub Pagesへ自動デプロイします。
