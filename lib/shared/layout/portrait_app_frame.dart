@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:maskd_2nd/core/constants/app_dimensions.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
 
 /// Provides the common viewport used by every MASKD screen.
 ///
@@ -21,6 +22,7 @@ class PortraitAppFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

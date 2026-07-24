@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
+import 'package:maskd_2nd/app/theme/app_colors.dart';
 
 class GameCardWidget extends StatelessWidget {
   const GameCardWidget({
@@ -19,8 +20,8 @@ class GameCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = compact ? 38.0 : 58.0;
-    final height = compact ? 50.0 : 82.0;
+    final width = compact ? 38.0 : 62.0;
+    final height = compact ? 50.0 : 86.0;
     final attribute = card?.attribute;
     final color = attribute == null ? Colors.blueGrey : _color(attribute);
 
@@ -36,42 +37,86 @@ class GameCardWidget extends StatelessWidget {
           width: width,
           height: height,
           decoration: BoxDecoration(
-            color: faceDown ? const Color(0xFF282B35) : color.withAlpha(40),
-            borderRadius: BorderRadius.circular(compact ? 6 : 10),
+            gradient: faceDown
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF252A33), Color(0xFF090B0E)],
+                  )
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      color.withValues(alpha: .24),
+                      AppColors.background,
+                    ],
+                  ),
             border: Border.all(
               color: selected
-                  ? Theme.of(context).colorScheme.primary
+                  ? AppColors.goldBright
+                  : faceDown
+                  ? AppColors.goldDark
                   : color.withAlpha(210),
-              width: selected ? 2.5 : 1.2,
+              width: selected ? 2 : 1,
             ),
             boxShadow: selected
                 ? [BoxShadow(color: color.withAlpha(100), blurRadius: 8)]
                 : null,
           ),
-          child: faceDown
-              ? const Center(child: Icon(Icons.theater_comedy, size: 25))
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      attribute?.label ?? '—',
-                      style: TextStyle(
-                        color: color,
-                        fontSize: compact ? 7 : 10,
-                        fontWeight: FontWeight.w700,
-                      ),
+          child: CustomPaint(
+            foregroundPainter: _CardFramePainter(
+              color: faceDown ? AppColors.goldDark : color,
+            ),
+            child: faceDown
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.theater_comedy,
+                          size: compact ? 20 : 28,
+                          color: AppColors.gold,
+                        ),
+                        if (!compact)
+                          const Text(
+                            'MASKD',
+                            style: TextStyle(
+                              color: AppColors.goldDark,
+                              fontSize: 7,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                      ],
                     ),
-                    Text(
-                      '${card?.number ?? ''}',
-                      style: TextStyle(
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _attributeIcon(attribute),
                         color: color,
-                        fontSize: compact ? 18 : 30,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
+                        size: compact ? 10 : 14,
                       ),
-                    ),
-                  ],
-                ),
+                      Text(
+                        attribute?.label ?? '—',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: compact ? 7 : 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${card?.number ?? ''}',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: compact ? 18 : 30,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -84,4 +129,41 @@ class GameCardWidget extends StatelessWidget {
     CardAttribute.air => const Color(0xFF78D3AC),
     CardAttribute.kaos => const Color(0xFFE06872),
   };
+
+  IconData _attributeIcon(CardAttribute? attribute) => switch (attribute) {
+    CardAttribute.sun => Icons.wb_sunny_outlined,
+    CardAttribute.moon => Icons.nightlight_outlined,
+    CardAttribute.dark => Icons.blur_on,
+    CardAttribute.air => Icons.air,
+    CardAttribute.kaos => Icons.change_history,
+    _ => Icons.theater_comedy_outlined,
+  };
+}
+
+class _CardFramePainter extends CustomPainter {
+  const _CardFramePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: .65)
+      ..strokeWidth = .7
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..moveTo(size.width * .28, 3)
+      ..lineTo(size.width * .72, 3)
+      ..moveTo(size.width * .28, size.height - 3)
+      ..lineTo(size.width * .72, size.height - 3)
+      ..moveTo(3, size.height * .28)
+      ..lineTo(3, size.height * .72)
+      ..moveTo(size.width - 3, size.height * .28)
+      ..lineTo(size.width - 3, size.height * .72);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CardFramePainter oldDelegate) =>
+      color != oldDelegate.color;
 }

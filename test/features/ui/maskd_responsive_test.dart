@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maskd_2nd/app/theme/app_theme.dart';
+import 'package:maskd_2nd/features/game/game_screen.dart';
+import 'package:maskd_2nd/features/game/models/game_enums.dart';
+import 'package:maskd_2nd/features/home/home_screen.dart';
+import 'package:maskd_2nd/features/tutorial/tutorial_screen.dart';
+
+void main() {
+  Future<void> pumpPhone(
+    WidgetTester tester,
+    Widget screen, {
+    Size size = const Size(360, 640),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(theme: AppTheme.light, home: screen),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('ホームは360x640で4つの挑戦をスクロールなしで表示する', (tester) async {
+    await pumpPhone(tester, const HomeScreen());
+
+    expect(find.byKey(const Key('tutorial-mode')), findsOneWidget);
+    expect(find.byKey(const Key('beginner-mode')), findsOneWidget);
+    expect(find.byKey(const Key('intermediate-mode')), findsOneWidget);
+    expect(find.byKey(const Key('online-mode')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('チュートリアルは360x640で試練と手札を表示する', (tester) async {
+    await pumpPhone(tester, const TutorialScreen());
+
+    expect(find.text('TRAINING 1/7'), findsOneWidget);
+    expect(find.text('第一の試練'), findsOneWidget);
+    expect(find.byType(GameScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('対戦画面は小型の320x568でも進行操作を表示する', (tester) async {
+    await pumpPhone(
+      tester,
+      const GameScreen(mode: GameMode.cpuBeginner),
+      size: const Size(320, 568),
+    );
+
+    await tester.tap(find.byKey(const Key('hand-card-0')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('battle-button')), findsOneWidget);
+    expect(find.byKey(const Key('retreat-button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
