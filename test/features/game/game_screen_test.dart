@@ -15,12 +15,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CPU 初級'), findsOneWidget);
+    expect(find.text('仮面を1枚選べ'), findsOneWidget);
+    expect(find.text('相手も同時に1枚選んでいます'), findsOneWidget);
+    expect(find.textContaining('相手カードの数字が得点'), findsOneWidget);
     expect(find.byKey(const Key('hand-card-0')), findsOneWidget);
     await tester.tap(find.byKey(const Key('hand-card-0')));
     await tester.pump();
 
+    expect(find.text('相手の意思を読め'), findsOneWidget);
+    expect(find.text('この勝負に来ると思う？'), findsOneWidget);
     expect(find.byKey(const Key('battle-button')), findsOneWidget);
     expect(find.byKey(const Key('retreat-button')), findsOneWidget);
+    expect(find.textContaining('カードを公開して勝負'), findsOneWidget);
+    expect(find.textContaining('カードを手札に戻して温存'), findsOneWidget);
+    expect(find.textContaining('残り ×2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

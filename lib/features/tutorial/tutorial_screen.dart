@@ -65,14 +65,27 @@ class TutorialScreen extends ConsumerWidget {
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  child: Text(
-                    state.prompt,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  child: Column(
+                    children: [
+                      Text(
+                        _stepLabel(state),
+                        style: const TextStyle(
+                          color: AppColors.gold,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      Text(
+                        state.prompt,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -312,7 +325,7 @@ class _TutorialControls extends StatelessWidget {
           width: double.infinity,
           child: MetalActionButton(
             title: '撤退する',
-            subtitle: 'カードを温存する  •  残り${state.retreatsRemaining}回',
+            subtitle: 'カードを手札に戻して温存\n残り ×${state.retreatsRemaining}',
             icon: Icons.smoke_free_outlined,
             danger: true,
             onPressed: controller.retreat,
@@ -327,7 +340,7 @@ class _TutorialControls extends StatelessWidget {
             Expanded(
               child: MetalActionButton(
                 title: '決戦',
-                subtitle: '勝負を決する',
+                subtitle: 'カードを公開して勝負\n勝てば相手の数字を得点',
                 icon: Icons.colorize,
                 onPressed: controller.freeBattle,
               ),
@@ -335,8 +348,8 @@ class _TutorialControls extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: MetalActionButton(
-                title: '撤退 ×${state.retreatsRemaining}',
-                subtitle: 'カードを温存する',
+                title: '撤退',
+                subtitle: 'カードを手札に戻して温存\n残り ×${state.retreatsRemaining}',
                 icon: Icons.smoke_free_outlined,
                 danger: true,
                 onPressed: state.retreatsRemaining > 0
@@ -354,7 +367,7 @@ class _TutorialControls extends StatelessWidget {
           width: double.infinity,
           child: MetalActionButton(
             title: '奇襲する',
-            subtitle: '逃げる仮面を追う  •  残り1回',
+            subtitle: '逃げる相手と強制決戦\n残り ×${state.ambushesRemaining}',
             icon: Icons.flash_on,
             onPressed: controller.ambush,
           ),
@@ -362,7 +375,9 @@ class _TutorialControls extends StatelessWidget {
       );
     }
     if (state.step == TutorialStep.result) {
-      final hit = state.result?.outcome == BattleOutcome.playerWin;
+      final hit =
+          state.lesson == 7 &&
+          state.learning?.startsWith('READ SUCCESS') == true;
       return OrnatePanel(
         highlighted: hit,
         padding: const EdgeInsets.all(9),
@@ -371,7 +386,7 @@ class _TutorialControls extends StatelessWidget {
           children: [
             if (hit)
               const Text(
-                '読みが的中！',
+                'READ SUCCESS　読み的中！',
                 style: TextStyle(
                   color: AppColors.goldBright,
                   fontWeight: FontWeight.w700,
@@ -386,6 +401,21 @@ class _TutorialControls extends StatelessWidget {
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(fontSize: 10),
+              ),
+            if (state.result != null)
+              Text(
+                '${state.result!.playerCard.attribute.label} '
+                '${state.result!.playerCard.number}  VS  '
+                '${state.result!.cpuCard.attribute.label} '
+                '${state.result!.cpuCard.number}'
+                '${state.result!.outcome == BattleOutcome.playerWin ? '　+${state.result!.pointsAwarded} pt' : ''}',
+                key: const Key('tutorial-result-detail'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.goldBright,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             const SizedBox(height: 6),
             SizedBox(
@@ -488,4 +518,13 @@ String _trialTitle(int lesson) => switch (lesson) {
   5 => '奇襲を放て',
   6 => '勝利の価値を知れ',
   _ => '仮面の意図を読め',
+};
+
+String _stepLabel(TutorialState state) => switch (state.step) {
+  TutorialStep.chooseCard => 'STEP 1　仮面を1枚選ぶ',
+  TutorialStep.chooseAction => 'STEP 2　相手の意思を読む',
+  TutorialStep.chooseRetreat => 'STEP 2　不利な勝負から撤退する',
+  TutorialStep.chooseAmbush => 'SPECIAL　撤退を奇襲で阻止する',
+  TutorialStep.result => 'STEP 3　結果と理由を確認する',
+  TutorialStep.completed => 'COMPLETE',
 };
