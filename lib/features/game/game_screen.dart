@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maskd_2nd/app/theme/app_colors.dart';
 import 'package:maskd_2nd/features/game/logic/cpu/cpu_personality.dart';
+import 'package:maskd_2nd/features/game/models/battle_result.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/models/game_state.dart';
@@ -22,6 +23,7 @@ class GameScreen extends ConsumerStatefulWidget {
 
 class _GameScreenState extends ConsumerState<GameScreen> {
   bool _showAmbushFlash = false;
+  int? _scheduledBothRetreatRound;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +33,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ? CpuPersonality.defensive.displayName
         : CpuPersonality.technical.displayName;
     final reveal = state.battleResult != null;
+    final bothRetreated =
+        state.phase == GamePhase.roundResult && state.battleResult == null;
+    if (bothRetreated && _scheduledBothRetreatRound != state.round) {
+      _scheduledBothRetreatRound = state.round;
+      Future<void>.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted) controller.nextRound();
+      });
+    }
 
     return PortraitAppFrame(
       padding: EdgeInsets.zero,
@@ -56,7 +66,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     child: _DuelArena(state: state, reveal: reveal),
                   ),
                   const SizedBox(height: 5),
-                  _MessagePanel(state: state, mode: widget.mode),
+                  _PhaseGuide(state: state, mode: widget.mode),
                   const SizedBox(height: 5),
                   _Actions(
                     state: state,
@@ -235,10 +245,21 @@ class _DuelArena extends StatelessWidget {
               letterSpacing: 2,
             ),
           ),
-          _AnimatedFieldCard(
-            card: state.cpu.selectedCard ?? state.battleResult?.cpuCard,
-            faceDown: !reveal && state.cpu.selectedCard != null,
-            fromTop: true,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _AnimatedFieldCard(
+                card: state.cpu.selectedCard ?? state.battleResult?.cpuCard,
+                faceDown: !reveal && state.cpu.selectedCard != null,
+                fromTop: true,
+              ),
+              if (state.reselectingSide == PlayerSide.player)
+                const Positioned(
+                  right: -35,
+                  top: 16,
+                  child: _FieldStatusLabel(label: '固定中'),
+                ),
+            ],
           ),
           Row(
             children: [
@@ -270,6 +291,31 @@ class _DuelArena extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FieldStatusLabel extends StatelessWidget {
+  const _FieldStatusLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceRaised,
+        border: Border.all(color: AppColors.gold),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: AppColors.goldBright,
+          fontSize: 8,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -308,8 +354,8 @@ class _AnimatedFieldCard extends StatelessWidget {
   }
 }
 
-class _MessagePanel extends StatelessWidget {
-  const _MessagePanel({required this.state, required this.mode});
+class _PhaseGuide extends StatelessWidget {
+  const _PhaseGuide({required this.state, required this.mode});
 
   final GameState state;
   final GameMode mode;
@@ -319,14 +365,39 @@ class _MessagePanel extends StatelessWidget {
     final isAmbush =
         state.phase == GamePhase.ambushDecision &&
         state.retreatingSide == PlayerSide.cpu;
-    var message = state.message;
-    if (isAmbush) {
-      message = '相手が撤退した\nこの仮面を逃がすか？';
-    }
+    final result = state.battleResult;
+    final bothRetreated =
+        state.phase == GamePhase.roundResult && result == null;
+    final reselecting =
+        state.phase == GamePhase.selectingCard &&
+        state.reselectingSide == PlayerSide.player;
+    final (step, title, detail) = switch (state.phase) {
+      GamePhase.selectingCard when reselecting => (
+        'STEP 1',
+        '仮面を選び直せ',
+        '相手のカードは場に残っています',
+      ),
+      GamePhase.selectingCard => ('STEP 1', '仮面を1枚選べ', '相手も同時に1枚選んでいます'),
+      GamePhase.selectingAction => ('STEP 2', '相手の意思を読め', 'この勝負に来ると思う？'),
+      GamePhase.ambushDecision when isAmbush => (
+        'SPECIAL',
+        '相手が撤退した',
+        '奇襲すると、逃げる相手を強制的に決戦へ引き戻せます',
+      ),
+      GamePhase.ambushDecision => ('WAIT', '相手が判断中…', 'あなたの撤退を奇襲するか考えています'),
+      GamePhase.roundResult when bothRetreated => (
+        'RESULT',
+        '双方が撤退',
+        'カードは手札へ戻り、撤退を1回消費しました',
+      ),
+      GamePhase.roundResult ||
+      GamePhase.gameFinished => ('STEP 3', '結果を確認', '勝つと、相手カードの数字が得点になります'),
+      _ => ('WAIT', '相手の選択を待っています…', state.message),
+    };
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 36),
+      constraints: const BoxConstraints(minHeight: 58),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: isAmbush
@@ -340,22 +411,122 @@ class _MessagePanel extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            message,
-            key: const Key('game-message'),
+            step,
+            style: const TextStyle(
+              color: AppColors.gold,
+              fontWeight: FontWeight.w800,
+              fontSize: 8,
+              letterSpacing: 1.8,
+            ),
+          ),
+          Text(
+            title,
+            key: const Key('phase-title'),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          ),
+          Text(
+            detail,
+            key: const Key('phase-detail'),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 9),
           ),
+          if (result != null) _ResultSummary(result: result),
+          if (result != null)
+            Text(
+              result.reason,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.ivory, fontSize: 8),
+            ),
           if (mode == GameMode.cpuBeginner &&
-              state.phase == GamePhase.roundResult &&
-              state.battleResult?.outcome == BattleOutcome.playerWin)
+              state.phase == GamePhase.roundResult)
+            _BeginnerReadFeedback(state: state),
+          if (result == null && !bothRetreated)
             const Text(
-              'ゼファの守りを見抜いた',
-              style: TextStyle(color: AppColors.goldBright, fontSize: 9),
+              '得点ルール：勝つと、相手カードの数字が得点',
+              key: Key('score-rule'),
+              style: TextStyle(color: AppColors.goldBright, fontSize: 8),
             ),
         ],
       ),
+    );
+  }
+}
+
+class _ResultSummary extends StatelessWidget {
+  const _ResultSummary({required this.result});
+
+  final BattleResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final playerWon = result.outcome == BattleOutcome.playerWin;
+    final cpuWon = result.outcome == BattleOutcome.cpuWin;
+    final points = result.outcome == BattleOutcome.draw
+        ? '得点なし'
+        : '${playerWon ? 'あなた' : '相手'} +${result.pointsAwarded} pt';
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '${result.playerCard.attribute.label} ${result.playerCard.number}',
+            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
+          ),
+          const Text(
+            '  VS  ',
+            style: TextStyle(color: AppColors.gold, fontSize: 8),
+          ),
+          Text(
+            '${result.cpuCard.attribute.label} ${result.cpuCard.number}',
+            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
+          ),
+          const Text('  •  ', style: TextStyle(color: AppColors.goldDark)),
+          Text(
+            points,
+            key: const Key('points-result'),
+            style: TextStyle(
+              color: playerWon
+                  ? AppColors.goldBright
+                  : cpuWon
+                  ? AppColors.danger
+                  : AppColors.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BeginnerReadFeedback extends StatelessWidget {
+  const _BeginnerReadFeedback({required this.state});
+
+  final GameState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = switch (state.battleResult?.outcome) {
+      BattleOutcome.playerWin => '読みが的中！ ゼファは何を守ろうとした？',
+      BattleOutcome.cpuWin => 'ゼファの慎重さを、次の行動から読んでみよう',
+      _ => '使った数字と撤退の回数が、次の読みの手がかり',
+    };
+    return Text(
+      text,
+      key: const Key('read-feedback'),
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: AppColors.goldBright, fontSize: 8),
     );
   }
 }
@@ -382,7 +553,7 @@ class _Actions extends StatelessWidget {
             child: MetalActionButton(
               key: const Key('battle-button'),
               title: '決戦',
-              subtitle: '勝負を決する',
+              subtitle: 'カードを公開して勝負\n勝てば相手の数字を得点',
               icon: Icons.colorize,
               compact: true,
               onPressed: () => controller.chooseAction(PlayerAction.battle),
@@ -392,8 +563,9 @@ class _Actions extends StatelessWidget {
           Expanded(
             child: MetalActionButton(
               key: const Key('retreat-button'),
-              title: '撤退 ×${state.player.retreatCardsRemaining}',
-              subtitle: 'カードを温存する',
+              title: '撤退',
+              subtitle:
+                  'カードを手札に戻して温存\n残り ×${state.player.retreatCardsRemaining}',
               icon: Icons.smoke_free_outlined,
               danger: true,
               compact: true,
@@ -413,7 +585,7 @@ class _Actions extends StatelessWidget {
             child: MetalActionButton(
               key: const Key('ambush-button'),
               title: '奇襲する',
-              subtitle: '残り${state.player.ambushCardsRemaining}回',
+              subtitle: '逃げる相手と強制決戦\n残り ×${state.player.ambushCardsRemaining}',
               icon: Icons.flash_on,
               compact: true,
               onPressed: state.player.canAmbush ? onAmbush : null,
@@ -423,7 +595,7 @@ class _Actions extends StatelessWidget {
           Expanded(
             child: MetalActionButton(
               title: '見逃す',
-              subtitle: '奇襲を温存する',
+              subtitle: '相手はカードを選び直す',
               danger: true,
               compact: true,
               onPressed: () => controller.decideAmbush(false),
@@ -433,11 +605,23 @@ class _Actions extends StatelessWidget {
       );
     }
     if (state.phase == GamePhase.roundResult) {
+      if (state.battleResult == null) {
+        return const SizedBox(
+          height: 42,
+          child: Center(
+            child: Text(
+              '次のラウンドへ…',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+            ),
+          ),
+        );
+      }
       return SizedBox(
         width: double.infinity,
         child: MetalActionButton(
           key: const Key('next-round-button'),
-          title: '次のラウンド',
+          title: '結果を確認して次へ',
+          subtitle: '相手の行動を次の読みにつなげる',
           compact: true,
           onPressed: controller.nextRound,
         ),

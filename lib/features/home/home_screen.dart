@@ -30,8 +30,8 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('tutorial-mode'),
                         icon: Icons.theater_comedy_outlined,
                         title: 'チュートリアル',
-                        label: 'TRAINING',
-                        description: '仮面の読み方を学ぶ\n7つの訓練で基本を習得',
+                        label: 'ルールを体験する',
+                        description: '決戦・撤退・奇襲を\n7つの訓練で学ぶ',
                         recommended: true,
                         onPressed: () => _open(context, const TutorialScreen()),
                       ),
@@ -42,8 +42,8 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('beginner-mode'),
                         icon: Icons.shield_outlined,
                         title: '鉄壁仮面ゼファ',
-                        label: 'CPU 初級',
-                        description: '守りを好む慎重な仮面\nその癖を見抜け',
+                        label: 'CPU 初級  •  推理入門',
+                        description: '癖を読む\n慎重なゼファの行動パターンを見抜け',
                         onPressed: () => _open(
                           context,
                           const GameScreen(mode: GameMode.cpuBeginner),
@@ -56,8 +56,8 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('intermediate-mode'),
                         icon: Icons.auto_awesome_outlined,
                         title: '技巧仮面アルル',
-                        label: 'CPU 中級',
-                        description: 'ブラフを操る技巧の仮面\n行動の裏を読め',
+                        label: 'CPU 中級  •  心理戦',
+                        description: 'ブラフを読む\n嘘と本気を見極め、行動の裏を読め',
                         onPressed: () => _open(
                           context,
                           const GameScreen(mode: GameMode.cpuIntermediate),
@@ -70,8 +70,8 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('online-mode'),
                         icon: Icons.public,
                         title: 'オンライン対戦',
-                        label: '準備中',
-                        description: '世界中のプレイヤーと対戦\n真の仮面を見抜け',
+                        label: '人間を読む  •  準備中',
+                        description: '決まった攻略法のない\n本物の心理戦',
                         onPressed: () =>
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('オンライン対戦は準備中です')),

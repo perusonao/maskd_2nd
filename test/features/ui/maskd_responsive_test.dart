@@ -32,6 +32,10 @@ void main() {
     expect(find.byKey(const Key('beginner-mode')), findsOneWidget);
     expect(find.byKey(const Key('intermediate-mode')), findsOneWidget);
     expect(find.byKey(const Key('online-mode')), findsOneWidget);
+    expect(find.text('ルールを体験する'), findsOneWidget);
+    expect(find.textContaining('推理入門'), findsOneWidget);
+    expect(find.textContaining('心理戦'), findsWidgets);
+    expect(find.textContaining('人間を読む'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

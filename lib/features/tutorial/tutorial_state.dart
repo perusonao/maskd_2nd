@@ -24,6 +24,7 @@ class TutorialState {
     this.freeRound = 1,
     this.score = 0,
     this.retreatsRemaining = 2,
+    this.ambushesRemaining = 1,
     this.cardReturned = false,
   });
 
@@ -39,6 +40,7 @@ class TutorialState {
   final int freeRound;
   final int score;
   final int retreatsRemaining;
+  final int ambushesRemaining;
   final bool cardReturned;
 
   TutorialState copyWith({
@@ -50,6 +52,7 @@ class TutorialState {
     int? freeRound,
     int? score,
     int? retreatsRemaining,
+    int? ambushesRemaining,
     bool? cardReturned,
   }) {
     return TutorialState(
@@ -65,6 +68,7 @@ class TutorialState {
       freeRound: freeRound ?? this.freeRound,
       score: score ?? this.score,
       retreatsRemaining: retreatsRemaining ?? this.retreatsRemaining,
+      ambushesRemaining: ambushesRemaining ?? this.ambushesRemaining,
       cardReturned: cardReturned ?? this.cardReturned,
     );
   }
