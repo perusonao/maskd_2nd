@@ -4,6 +4,7 @@ import 'package:maskd_2nd/app/theme/app_colors.dart';
 import 'package:maskd_2nd/features/game/game_screen.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
+import 'package:maskd_2nd/features/game/widgets/attribute_help.dart';
 import 'package:maskd_2nd/features/game/widgets/game_card_widget.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_controller.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_state.dart';
@@ -40,43 +41,683 @@ class TutorialScreen extends ConsumerWidget {
       padding: EdgeInsets.zero,
       child: MaskdBackground(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
           child: Column(
             children: [
               _TrainingHeader(
                 lesson: state.lesson,
                 onClose: () => Navigator.of(context).pop(),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 4),
               Text(
                 _trialOrdinal(state.lesson),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                style: const TextStyle(
                   color: AppColors.gold,
+                  fontSize: 8,
                   letterSpacing: 2,
-                  fontSize: 9,
                 ),
               ),
               Text(
-                _trialTitle(state.lesson),
+                state.title,
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontSize: 18),
               ),
-              const SizedBox(height: 4),
-              _LearningGoal(objective: state.objective),
-              const SizedBox(height: 5),
-              _PromptPanel(state: state),
-              const SizedBox(height: 6),
-              Expanded(flex: 5, child: _TutorialDuel(state: state)),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Expanded(
-                flex: 3,
-                child: _TutorialControls(state: state, controller: controller),
+                child: _LessonBody(state: state, controller: controller),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LessonBody extends StatelessWidget {
+  const _LessonBody({required this.state, required this.controller});
+
+  final TutorialState state;
+  final TutorialController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.step == TutorialStep.lessonBriefing) {
+      return _SingleMessage(
+        eyebrow: '今回覚えること',
+        message: state.objective,
+        supplement: state.prompt,
+        buttonKey: const Key('lesson-begin'),
+        buttonLabel: state.lesson == 7 ? '観察を始める' : 'はじめる',
+        onPressed: controller.beginLesson,
+      );
+    }
+    if (state.step == TutorialStep.attributeGuide) {
+      return _AttributeGuide(
+        onAck: controller.acknowledgeAttributeGuide,
+        onDetails: () => showAttributeHelp(context),
+      );
+    }
+    if (state.step == TutorialStep.readEvidence) {
+      return _ReadEvidence(onNext: controller.acknowledgeEvidence);
+    }
+
+    return Column(
+      children: [
+        _MessageStrip(state: state),
+        const SizedBox(height: 7),
+        Expanded(child: _TutorialDuel(state: state)),
+        const SizedBox(height: 7),
+        _TutorialControls(state: state, controller: controller),
+      ],
+    );
+  }
+}
+
+class _MessageStrip extends StatelessWidget {
+  const _MessageStrip({required this.state});
+
+  final TutorialState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = switch (state.step) {
+      TutorialStep.ambushStory => switch (state.page) {
+        0 => 'ゼファが撤退した。',
+        1 => '強いカードを守ろうとしているのかもしれない。',
+        _ => '逃がしたくないなら、奇襲できます。',
+      },
+      TutorialStep.readQuizResult when state.quizCorrect =>
+        '高い数字を温存しようとしている可能性があります。',
+      TutorialStep.readQuizResult => '公開情報から、別の可能性も考えてみよう。',
+      TutorialStep.result => _resultMessage(state),
+      _ => state.prompt,
+    };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: OrnatePanel(
+        key: ValueKey('${state.step}-${state.page}-$message'),
+        highlighted:
+            state.step == TutorialStep.readQuizResult && state.quizCorrect,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        child: SizedBox(
+          width: double.infinity,
+          child: Text(
+            message,
+            key: const Key('tutorial-message'),
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AttributeGuide extends StatelessWidget {
+  const _AttributeGuide({required this.onAck, required this.onDetails});
+
+  final VoidCallback onAck;
+  final VoidCallback onDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: OrnatePanel(
+            highlighted: true,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Text(
+                  '基本の3属性',
+                  style: TextStyle(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
+                ),
+                AttributeCycleDiagram(),
+                Text('矢印の先に強い', style: TextStyle(color: AppColors.gold)),
+                Divider(color: AppColors.goldDark),
+                Text(
+                  'SUN / MOON / DARK ＝ 基本属性\nAIR / KAOS ＝ 特殊属性',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('attribute-guide-details'),
+                onPressed: onDetails,
+                icon: const Icon(Icons.help_outline, size: 17),
+                label: const Text('特殊属性を見る'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: MetalActionButton(
+                key: const Key('attribute-guide-ack'),
+                title: 'わかった',
+                compact: true,
+                onPressed: onAck,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ReadEvidence extends StatelessWidget {
+  const _ReadEvidence({required this.onNext});
+
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: OrnatePanel(
+            highlighted: true,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                const Text(
+                  '推理材料',
+                  style: TextStyle(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+                const Text(
+                  'この模擬戦で公開された記録',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+                ),
+                _EvidenceRow(
+                  icon: Icons.history,
+                  label: '前の勝負',
+                  value: 'ゼファ → 撤退',
+                ),
+                const _EvidenceCards(label: '使用済み', values: ['0', '2', '3']),
+                const _EvidenceCards(label: '残り候補', values: ['1', '4', '5']),
+                _EvidenceRow(
+                  icon: Icons.smoke_free_outlined,
+                  label: '撤退',
+                  value: '残り ×1',
+                ),
+                const Text(
+                  '見えている情報だけで、相手の意図を考える。',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.gold, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: MetalActionButton(
+            key: const Key('evidence-next'),
+            title: '推理する',
+            compact: true,
+            onPressed: onNext,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EvidenceRow extends StatelessWidget {
+  const _EvidenceRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.gold),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 11))),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class _EvidenceCards extends StatelessWidget {
+  const _EvidenceCards({required this.label, required this.values});
+
+  final String label;
+  final List<String> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 11))),
+        for (final value in values)
+          Container(
+            margin: const EdgeInsets.only(left: 5),
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceRaised,
+              border: Border.all(color: AppColors.goldDark),
+            ),
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: AppColors.goldBright,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TutorialDuel extends StatelessWidget {
+  const _TutorialDuel({required this.state});
+
+  final TutorialState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final revealed =
+        state.result != null ||
+        state.step == TutorialStep.chooseAmbush ||
+        state.step == TutorialStep.chooseRetreat ||
+        state.step == TutorialStep.ambushStory ||
+        (state.lesson >= 2 &&
+            state.lesson <= 6 &&
+            state.step == TutorialStep.chooseCard);
+    return OrnatePanel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          Text(
+            state.lesson >= 5 ? '鉄壁仮面ゼファ' : '訓練官',
+            style: const TextStyle(
+              color: AppColors.gold,
+              fontSize: 9,
+              letterSpacing: 1.2,
+            ),
+          ),
+          GameCardWidget(
+            card: state.cpuCard,
+            faceDown: !revealed,
+            compact: true,
+          ),
+          const Row(
+            children: [
+              Expanded(child: Divider(color: AppColors.goldDark)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  'VS',
+                  style: TextStyle(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: AppColors.goldDark)),
+            ],
+          ),
+          GameCardWidget(
+            card: state.selectedCard,
+            faceDown:
+                state.selectedCard != null &&
+                state.result == null &&
+                !state.cardReturned,
+            compact: true,
+          ),
+          const Text(
+            'あなた',
+            style: TextStyle(color: AppColors.gold, fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TutorialControls extends StatelessWidget {
+  const _TutorialControls({required this.state, required this.controller});
+
+  final TutorialState state;
+  final TutorialController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.step == TutorialStep.chooseCard) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (state.lesson == 2)
+            TextButton.icon(
+              key: const Key('tutorial-attribute-help'),
+              onPressed: () => showAttributeHelp(context),
+              icon: const Icon(Icons.hub_outlined, size: 15),
+              label: const Text('相性を見る'),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final card in state.playerCards)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: GameCardWidget(
+                    key: Key(
+                      'tutorial-card-${card.attribute.name}-${card.number}',
+                    ),
+                    card: card,
+                    compact: true,
+                    onTap: () => controller.selectCard(card),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+    if (state.step == TutorialStep.chooseRetreat) {
+      return MetalActionButton(
+        key: const Key('tutorial-retreat'),
+        title: '撤退',
+        subtitle: 'カードを手札に戻す　残り ×${state.retreatsRemaining}',
+        icon: Icons.smoke_free_outlined,
+        danger: true,
+        onPressed: controller.retreat,
+      );
+    }
+    if (state.step == TutorialStep.ambushStory) {
+      return MetalActionButton(
+        key: const Key('ambush-story-next'),
+        title: state.page == 2 ? '選択へ' : '次へ',
+        compact: true,
+        onPressed: controller.advanceAmbushStory,
+      );
+    }
+    if (state.step == TutorialStep.chooseAmbush) {
+      return Row(
+        children: [
+          Expanded(
+            child: MetalActionButton(
+              key: const Key('tutorial-ambush'),
+              title: '奇襲する',
+              subtitle: '撤退を無効にして強制決戦\n残り ×${state.ambushesRemaining}',
+              icon: Icons.flash_on,
+              onPressed: controller.ambush,
+            ),
+          ),
+          const SizedBox(width: 7),
+          const Expanded(
+            child: MetalActionButton(
+              key: Key('tutorial-decline-ambush'),
+              title: '見逃す',
+              subtitle: '相手はカードを選び直す\nこの訓練では使用しません',
+              danger: true,
+              onPressed: null,
+            ),
+          ),
+        ],
+      );
+    }
+    if (state.step == TutorialStep.readQuiz) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _QuizButton(
+            key: const Key('quiz-protect'),
+            label: 'A　強いカードを守ろうとした',
+            onPressed: () =>
+                controller.answerReadQuiz(ReadQuizChoice.protectStrongCard),
+          ),
+          const SizedBox(height: 7),
+          _QuizButton(
+            key: const Key('quiz-discard'),
+            label: 'B　弱いカードを早く使いたかった',
+            onPressed: () =>
+                controller.answerReadQuiz(ReadQuizChoice.discardWeakCard),
+          ),
+        ],
+      );
+    }
+    if (state.step == TutorialStep.readQuizResult) {
+      return MetalActionButton(
+        key: const Key('quiz-use-read'),
+        title: 'この読みを次の一手へ',
+        subtitle: '可能性をもとにカードを選ぶ',
+        onPressed: controller.useRead,
+      );
+    }
+    if (state.step == TutorialStep.chooseAction) {
+      return Row(
+        children: [
+          Expanded(
+            child: MetalActionButton(
+              key: const Key('tutorial-read-battle'),
+              title: '決戦',
+              subtitle: '読みを信じて公開する',
+              icon: Icons.colorize,
+              onPressed: controller.battle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: MetalActionButton(
+              key: const Key('tutorial-read-retreat'),
+              title: '撤退',
+              subtitle: 'カードを温存\n残り ×${state.retreatsRemaining}',
+              icon: Icons.smoke_free_outlined,
+              danger: true,
+              onPressed: state.retreatsRemaining > 0
+                  ? controller.retreatFromRead
+                  : null,
+            ),
+          ),
+        ],
+      );
+    }
+    if (state.step == TutorialStep.result) {
+      final last = state.page + 1 == resultPageCount(state.lesson);
+      return MetalActionButton(
+        key: const Key('lesson-next'),
+        title: last
+            ? state.lesson == 7
+                  ? '訓練を完了する'
+                  : '次のLessonへ'
+            : '次へ',
+        subtitle: '${state.page + 1} / ${resultPageCount(state.lesson)}',
+        compact: true,
+        onPressed: controller.advanceResult,
+      );
+    }
+    return const SizedBox.shrink();
+  }
+}
+
+class _SingleMessage extends StatelessWidget {
+  const _SingleMessage({
+    required this.eyebrow,
+    required this.message,
+    required this.supplement,
+    required this.buttonKey,
+    required this.buttonLabel,
+    required this.onPressed,
+  });
+
+  final String eyebrow;
+  final String message;
+  final String supplement;
+  final Key buttonKey;
+  final String buttonLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: OrnatePanel(
+              highlighted: true,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    eyebrow,
+                    style: const TextStyle(
+                      color: AppColors.gold,
+                      fontSize: 9,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.goldBright,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    supplement,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: MetalActionButton(
+            key: buttonKey,
+            title: buttonLabel,
+            onPressed: onPressed,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuizButton extends StatelessWidget {
+  const _QuizButton({required this.label, required this.onPressed, super.key});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.ivory,
+          side: const BorderSide(color: AppColors.gold),
+          padding: const EdgeInsets.symmetric(vertical: 11),
+        ),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+}
+
+class _TrainingHeader extends StatelessWidget {
+  const _TrainingHeader({required this.lesson, required this.onClose});
+
+  final int lesson;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            SizedBox(
+              width: 36,
+              height: 32,
+              child: IconButton(
+                tooltip: '閉じる',
+                padding: EdgeInsets.zero,
+                onPressed: onClose,
+                icon: const Icon(
+                  Icons.close,
+                  color: AppColors.textMuted,
+                  size: 19,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                'TRAINING $lesson/7',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 36),
+          ],
+        ),
+        Row(
+          children: List.generate(
+            7,
+            (index) => Expanded(
+              child: Container(
+                height: 3,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                color: index < lesson
+                    ? AppColors.gold
+                    : AppColors.goldDark.withValues(alpha: .35),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -105,7 +746,6 @@ class _IntroScreen extends StatelessWidget {
                 children: [
                   IconButton(
                     key: const Key('intro-close'),
-                    tooltip: '閉じる',
                     onPressed: onClose,
                     icon: const Icon(
                       Icons.close,
@@ -202,42 +842,29 @@ class _IntroBody extends StatelessWidget {
             Text('相手が何を出したのかを考えながら\n勝負してください。', textAlign: TextAlign.center),
           ],
         ),
-        2 => Column(
+        2 => const Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            const Text(
-              'お互いが仮面を出したら、\n「決戦」か「撤退」を選びます。',
-              textAlign: TextAlign.center,
-            ),
-            const _IntroAction(
+            Text('仮面を出したら、\n「決戦」か「撤退」を選びます。', textAlign: TextAlign.center),
+            _IntroAction(
               icon: Icons.colorize,
               title: '決戦',
               detail: 'カードを公開して勝負',
             ),
-            const _IntroAction(
+            _IntroAction(
               icon: Icons.smoke_free_outlined,
               title: '撤退',
-              detail: 'カードを手札へ戻す　1試合2回まで',
+              detail: '手札へ戻す　1試合2回',
               danger: true,
             ),
-            Text(
-              '撤退は負けではありません。\n大切なカードを後の勝負へ残す戦略です。',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text('撤退は、大切なカードを\n後の勝負へ残す戦略です。', textAlign: TextAlign.center),
           ],
         ),
-        3 => Column(
+        3 => const Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            const Text(
-              '決戦に勝つと、\n負けた相手カードの数字が得点になります。',
-              textAlign: TextAlign.center,
-            ),
-            const Row(
+            Text('決戦に勝つと、\n相手カードの数字が得点になります。', textAlign: TextAlign.center),
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 GameCardWidget(
@@ -258,7 +885,7 @@ class _IntroBody extends StatelessWidget {
                 ),
               ],
             ),
-            const Text(
+            Text(
               '相手の「5」 → +5 pt',
               style: TextStyle(
                 color: AppColors.goldBright,
@@ -266,25 +893,18 @@ class _IntroBody extends StatelessWidget {
                 fontSize: 17,
               ),
             ),
-            const Text(
-              '自分ではなく、相手の数字が得点。\n高い数字は強いぶん、倒されるリスクも大きい。',
-              textAlign: TextAlign.center,
-            ),
+            Text('高い数字は強いぶん、\n倒されるリスクも大きい。', textAlign: TextAlign.center),
           ],
         ),
-        _ => Column(
+        _ => const Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            const Icon(
-              Icons.visibility_outlined,
-              color: AppColors.gold,
-              size: 38,
-            ),
-            const Text(
+            Icon(Icons.visibility_outlined, color: AppColors.gold, size: 38),
+            Text(
               '相手が撤退した。',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
-            const Wrap(
+            Wrap(
               alignment: WrapAlignment.center,
               spacing: 7,
               runSpacing: 7,
@@ -294,11 +914,12 @@ class _IntroBody extends StatelessWidget {
                 _ThoughtChip('次も撤退する？'),
               ],
             ),
-            const Text('相手の行動から意図を読み、\n次の一手を考える。', textAlign: TextAlign.center),
+            Text('相手の行動から意図を読み、\n次の一手を考える。', textAlign: TextAlign.center),
             Text(
               'それがMASKDです。',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              style: TextStyle(
                 color: AppColors.goldBright,
+                fontWeight: FontWeight.w800,
                 fontSize: 20,
               ),
             ),
@@ -393,464 +1014,6 @@ class _ThoughtChip extends StatelessWidget {
   }
 }
 
-class _TrainingHeader extends StatelessWidget {
-  const _TrainingHeader({required this.lesson, required this.onClose});
-
-  final int lesson;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            SizedBox(
-              width: 36,
-              height: 34,
-              child: IconButton(
-                tooltip: '閉じる',
-                padding: EdgeInsets.zero,
-                onPressed: onClose,
-                icon: const Icon(
-                  Icons.close,
-                  color: AppColors.textMuted,
-                  size: 19,
-                ),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                'TRAINING $lesson/7',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.goldBright,
-                  letterSpacing: 2.5,
-                ),
-              ),
-            ),
-            const SizedBox(width: 36),
-          ],
-        ),
-        Row(
-          children: List.generate(
-            7,
-            (index) => Expanded(
-              child: Container(
-                height: 3,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                color: index < lesson
-                    ? AppColors.gold
-                    : AppColors.goldDark.withValues(alpha: .35),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LearningGoal extends StatelessWidget {
-  const _LearningGoal({required this.objective});
-
-  final String objective;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        border: Border.all(color: AppColors.goldDark),
-      ),
-      child: Column(
-        children: [
-          const Text(
-            '今回覚えること',
-            style: TextStyle(
-              color: AppColors.gold,
-              fontSize: 8,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-            ),
-          ),
-          Text(
-            objective,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PromptPanel extends StatelessWidget {
-  const _PromptPanel({required this.state});
-
-  final TutorialState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return OrnatePanel(
-      highlighted:
-          state.step == TutorialStep.readQuizResult && state.quizCorrect,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          children: [
-            Text(
-              _stepLabel(state),
-              style: const TextStyle(
-                color: AppColors.gold,
-                fontSize: 8,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.3,
-              ),
-            ),
-            Text(
-              state.prompt,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TutorialDuel extends StatelessWidget {
-  const _TutorialDuel({required this.state});
-
-  final TutorialState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final revealed =
-        state.result != null ||
-        state.step == TutorialStep.chooseAmbush ||
-        state.step == TutorialStep.chooseRetreat ||
-        (state.lesson >= 2 &&
-            state.lesson <= 6 &&
-            state.step == TutorialStep.chooseCard);
-    return OrnatePanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Text(
-            state.lesson == 7 ? '鉄壁仮面ゼファ' : '訓練官',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.gold,
-              letterSpacing: 1.2,
-            ),
-          ),
-          GameCardWidget(
-            card: state.cpuCard,
-            faceDown: !revealed,
-            compact: true,
-          ),
-          const _VsMark(),
-          GameCardWidget(
-            card: state.selectedCard,
-            faceDown:
-                state.selectedCard != null &&
-                state.result == null &&
-                !state.cardReturned,
-            compact: true,
-          ),
-          const Text(
-            'あなた',
-            style: TextStyle(color: AppColors.gold, fontSize: 9),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VsMark extends StatelessWidget {
-  const _VsMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: AppColors.goldDark)),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10),
-          child: Text(
-            'VS',
-            style: TextStyle(
-              color: AppColors.goldBright,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: AppColors.goldDark)),
-      ],
-    );
-  }
-}
-
-class _TutorialControls extends StatelessWidget {
-  const _TutorialControls({required this.state, required this.controller});
-
-  final TutorialState state;
-  final TutorialController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.step == TutorialStep.lessonBriefing) {
-      return Center(
-        child: SizedBox(
-          width: double.infinity,
-          child: MetalActionButton(
-            key: const Key('lesson-begin'),
-            title: state.lesson == 7 ? '推理を始める' : '理解して操作へ',
-            subtitle: state.lesson == 7 ? 'ゼファの行動を振り返る' : '自分のペースで進む',
-            icon: Icons.arrow_forward,
-            onPressed: controller.beginLesson,
-          ),
-        ),
-      );
-    }
-    if (state.step == TutorialStep.readQuiz) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _QuizButton(
-            key: const Key('quiz-strong'),
-            label: 'A　強いカードを守りたかった',
-            onPressed: () =>
-                controller.answerReadQuiz(ReadQuizChoice.protectStrongCard),
-          ),
-          const SizedBox(height: 7),
-          _QuizButton(
-            key: const Key('quiz-weak'),
-            label: 'B　弱いカードを捨てたかった',
-            onPressed: () =>
-                controller.answerReadQuiz(ReadQuizChoice.discardWeakCard),
-          ),
-        ],
-      );
-    }
-    if (state.step == TutorialStep.readQuizResult) {
-      return OrnatePanel(
-        highlighted: state.quizCorrect,
-        padding: const EdgeInsets.all(9),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (state.quizCorrect)
-              const Text(
-                'READ SUCCESS　読み的中！',
-                style: TextStyle(
-                  color: AppColors.goldBright,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            Text(
-              state.learning!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11),
-            ),
-            const SizedBox(height: 7),
-            SizedBox(
-              width: double.infinity,
-              child: MetalActionButton(
-                key: const Key('use-read'),
-                title: '読みを次の一手へ',
-                subtitle: '推理を使ってカードを選ぶ',
-                compact: true,
-                onPressed: controller.useRead,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (state.step == TutorialStep.chooseCard) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text(
-            '手札から1枚選ぶ',
-            style: TextStyle(
-              color: AppColors.gold,
-              fontSize: 9,
-              letterSpacing: 1.4,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: state.playerCards
-                .map(
-                  (card) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: GameCardWidget(
-                      key: Key(
-                        'tutorial-card-${card.attribute.name}-${card.number}',
-                      ),
-                      card: card,
-                      compact: true,
-                      onTap: () => controller.selectCard(card),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ],
-      );
-    }
-    if (state.step == TutorialStep.chooseRetreat) {
-      return Center(
-        child: SizedBox(
-          width: double.infinity,
-          child: MetalActionButton(
-            key: const Key('tutorial-retreat'),
-            title: '撤退',
-            subtitle: 'カードを手札へ戻して温存\n残り ×${state.retreatsRemaining}',
-            icon: Icons.smoke_free_outlined,
-            danger: true,
-            onPressed: controller.retreat,
-          ),
-        ),
-      );
-    }
-    if (state.step == TutorialStep.chooseAmbush) {
-      return Center(
-        child: SizedBox(
-          width: double.infinity,
-          child: MetalActionButton(
-            key: const Key('tutorial-ambush'),
-            title: '奇襲する',
-            subtitle: '逃げる相手を強制的に決戦へ戻す\n残り ×${state.ambushesRemaining}',
-            icon: Icons.flash_on,
-            onPressed: controller.ambush,
-          ),
-        ),
-      );
-    }
-    if (state.step == TutorialStep.chooseAction) {
-      return Row(
-        children: [
-          Expanded(
-            child: MetalActionButton(
-              key: const Key('tutorial-battle'),
-              title: '決戦',
-              subtitle: '読みを信じてカードを公開',
-              icon: Icons.colorize,
-              onPressed: controller.battle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: MetalActionButton(
-              key: const Key('tutorial-read-retreat'),
-              title: '撤退',
-              subtitle: 'カードを温存\n残り ×${state.retreatsRemaining}',
-              icon: Icons.smoke_free_outlined,
-              danger: true,
-              onPressed: state.retreatsRemaining > 0
-                  ? controller.retreatFromRead
-                  : null,
-            ),
-          ),
-        ],
-      );
-    }
-    if (state.step == TutorialStep.result) {
-      final readSuccess =
-          state.lesson == 7 && state.result?.outcome == BattleOutcome.playerWin;
-      return OrnatePanel(
-        highlighted: readSuccess,
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (readSuccess)
-              const Text(
-                'READ SUCCESS　読み的中！',
-                style: TextStyle(
-                  color: AppColors.goldBright,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            if (state.learning != null)
-              Text(
-                state.learning!,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                style: const TextStyle(fontSize: 10),
-              ),
-            if (state.result != null)
-              Text(
-                '${state.result!.playerCard.attribute.label} '
-                '${state.result!.playerCard.number}  VS  '
-                '${state.result!.cpuCard.attribute.label} '
-                '${state.result!.cpuCard.number}'
-                '${state.result!.outcome == BattleOutcome.playerWin ? '　+${state.result!.pointsAwarded} pt' : ''}',
-                key: const Key('tutorial-result-detail'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.goldBright,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: MetalActionButton(
-                key: const Key('lesson-next'),
-                title: state.lesson == 7 ? '訓練を完了する' : '次へ',
-                subtitle: '結果と理由を確認して進む',
-                compact: true,
-                onPressed: controller.nextLesson,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return const SizedBox.shrink();
-  }
-}
-
-class _QuizButton extends StatelessWidget {
-  const _QuizButton({required this.label, required this.onPressed, super.key});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ivory,
-          side: const BorderSide(color: AppColors.gold),
-          padding: const EdgeInsets.symmetric(vertical: 11),
-        ),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
-}
-
 class _TutorialCompleted extends StatelessWidget {
   const _TutorialCompleted({required this.onBeginner, required this.onHome});
 
@@ -884,11 +1047,9 @@ class _TutorialCompleted extends StatelessWidget {
                       letterSpacing: 2,
                     ),
                   ),
-                  Text(
+                  const Text(
                     '訓練完了',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.headlineMedium?.copyWith(fontSize: 24),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
                   const Text(
@@ -900,9 +1061,9 @@ class _TutorialCompleted extends StatelessWidget {
                   ),
                   const SizedBox(height: 7),
                   const _SummaryLine('①', '仮面を裏向きで出す'),
-                  const _SummaryLine('②', '相手を読んで「決戦 / 撤退」'),
-                  const _SummaryLine('③', '勝てば「相手の数字」が得点'),
-                  const _SummaryLine('④', '行動から次の一手を読む'),
+                  const _SummaryLine('②', '公開情報から相手を読む'),
+                  const _SummaryLine('③', '決戦 / 撤退を選ぶ'),
+                  const _SummaryLine('④', '結果を次の読みへつなげる'),
                   const SizedBox(height: 10),
                   const Text(
                     '相手の仮面ではなく、\n相手の思考を読め。',
@@ -919,7 +1080,7 @@ class _TutorialCompleted extends StatelessWidget {
                     child: MetalActionButton(
                       key: const Key('completed-beginner'),
                       title: 'CPU初級へ',
-                      subtitle: '鉄壁仮面ゼファへ挑む',
+                      subtitle: '同じ推理材料を見てゼファへ挑む',
                       icon: Icons.shield_outlined,
                       onPressed: onBeginner,
                     ),
@@ -969,6 +1130,36 @@ class _SummaryLine extends StatelessWidget {
   }
 }
 
+String _resultMessage(TutorialState state) => switch (state.lesson) {
+  1 => state.page == 0 ? '仮面を場に出せました。' : '毎回、手札から1枚を選びます。',
+  2 => state.page == 0 ? 'SUNの勝利！' : 'SUNはMOONに強い。',
+  3 => state.page == 0 ? 'あなたの勝利！' : '5 > 2\n同じ属性なら数字が大きい方が勝ちます。',
+  4 => switch (state.page) {
+    0 => '撤退成功',
+    1 => 'このカードを次の勝負に残せました。',
+    2 => '撤退　×2 → ×1',
+    _ => '撤退は逃げではなく、カードを温存する戦略です。',
+  },
+  5 => switch (state.page) {
+    0 => '奇襲成功',
+    1 => 'ゼファの撤退を阻止し、強制決戦しました。',
+    _ => '奇襲は1試合に1回だけ。',
+  },
+  6 => switch (state.page) {
+    0 => 'あなたの勝利！',
+    1 => '相手の「5」 → +5 pt',
+    2 => '勝つと、相手カードの数字が得点になります。',
+    3 => '高い数字は強い。',
+    4 => 'しかし――',
+    _ => '倒されると相手に大きな得点。\n強いカードをいつ出すかも重要です。',
+  },
+  7 =>
+    state.page == 0
+        ? 'READ SUCCESS　ゼファの守りを見抜いた！'
+        : '観察 → 推理 → 行動 → 結果\nこの流れがMASKDです。',
+  _ => '',
+};
+
 String _introTitle(int page) => switch (page) {
   1 => 'MASKDとは？',
   2 => '勝負する？ 退く？',
@@ -987,26 +1178,3 @@ String _trialOrdinal(int lesson) {
   const values = ['第一', '第二', '第三', '第四', '第五', '第六', '第七'];
   return '${values[lesson - 1]}の試練';
 }
-
-String _trialTitle(int lesson) => switch (lesson) {
-  1 => '仮面を選べ',
-  2 => '相性を見抜け',
-  3 => '数の力を測れ',
-  4 => '退路を選べ',
-  5 => '奇襲を放て',
-  6 => '勝利の価値を知れ',
-  _ => '仮面の意図を読め',
-};
-
-String _stepLabel(TutorialState state) => switch (state.step) {
-  TutorialStep.lessonBriefing => 'LESSON GUIDE　説明を読んでから進む',
-  TutorialStep.chooseCard => 'STEP 1　仮面を1枚選ぶ',
-  TutorialStep.chooseAction => 'STEP 2　読みを行動に変える',
-  TutorialStep.chooseRetreat => 'STEP 2　カードを温存する',
-  TutorialStep.chooseAmbush => 'SPECIAL　撤退を奇襲で阻止する',
-  TutorialStep.readQuiz => 'READ　相手の意図を推理する',
-  TutorialStep.readQuizResult => 'ANSWER　推理の理由を確認する',
-  TutorialStep.result => 'RESULT　結果と理由を確認する',
-  TutorialStep.completed => 'COMPLETE',
-  TutorialStep.intro => 'INTRO',
-};

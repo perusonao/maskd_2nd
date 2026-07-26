@@ -4,10 +4,13 @@ import 'package:maskd_2nd/features/game/models/game_card.dart';
 enum TutorialStep {
   intro,
   lessonBriefing,
+  attributeGuide,
   chooseCard,
   chooseAction,
   chooseRetreat,
+  ambushStory,
   chooseAmbush,
+  readEvidence,
   readQuiz,
   readQuizResult,
   result,
@@ -26,9 +29,9 @@ class TutorialState {
     required this.playerCards,
     required this.cpuCard,
     this.introPage = 1,
+    this.page = 0,
     this.selectedCard,
     this.result,
-    this.learning,
     this.score = 0,
     this.retreatsRemaining = 2,
     this.ambushesRemaining = 1,
@@ -54,9 +57,9 @@ class TutorialState {
   final List<GameCard> playerCards;
   final GameCard? cpuCard;
   final int introPage;
+  final int page;
   final GameCard? selectedCard;
   final BattleResult? result;
-  final String? learning;
   final int score;
   final int retreatsRemaining;
   final int ambushesRemaining;
@@ -69,9 +72,9 @@ class TutorialState {
     TutorialStep? step,
     String? prompt,
     int? introPage,
+    int? page,
     GameCard? selectedCard,
     BattleResult? result,
-    String? learning,
     int? score,
     int? retreatsRemaining,
     int? ambushesRemaining,
@@ -87,9 +90,9 @@ class TutorialState {
       playerCards: playerCards,
       cpuCard: cpuCard,
       introPage: introPage ?? this.introPage,
+      page: page ?? this.page,
       selectedCard: selectedCard ?? this.selectedCard,
       result: result ?? this.result,
-      learning: learning ?? this.learning,
       score: score ?? this.score,
       retreatsRemaining: retreatsRemaining ?? this.retreatsRemaining,
       ambushesRemaining: ambushesRemaining ?? this.ambushesRemaining,
