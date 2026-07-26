@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maskd_2nd/core/analytics/analytics_event.dart';
 import 'package:maskd_2nd/core/analytics/analytics_service.dart';
 import 'package:maskd_2nd/features/game/logic/battle_rules.dart';
-import 'package:maskd_2nd/features/game/models/battle_result.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/tutorial/tutorial_state.dart';
@@ -18,19 +17,67 @@ class TutorialController extends Notifier<TutorialState> {
   @override
   TutorialState build() {
     _analytics = ref.read(analyticsServiceProvider);
-    _analytics
-      ..log(AnalyticsEvent.tutorialStarted)
-      ..log(AnalyticsEvent.tutorialLessonStarted, {'lesson': 1});
-    return _lesson(1);
+    _analytics.log(AnalyticsEvent.tutorialStarted);
+    return TutorialState.intro();
+  }
+
+  void nextIntro() {
+    if (state.step != TutorialStep.intro) return;
+    if (state.introPage < 4) {
+      state = state.copyWith(introPage: state.introPage + 1);
+      return;
+    }
+    _startLesson(1);
+  }
+
+  void beginLesson() {
+    if (state.step != TutorialStep.lessonBriefing) return;
+    if (state.lesson == 7) {
+      state = state.copyWith(
+        step: TutorialStep.readQuiz,
+        prompt: '前の勝負で、ゼファは撤退しました。なぜだと思いますか？',
+      );
+      return;
+    }
+    state = state.copyWith(step: TutorialStep.chooseCard);
+  }
+
+  void answerReadQuiz(ReadQuizChoice choice) {
+    if (state.step != TutorialStep.readQuiz) return;
+    state = state.copyWith(
+      step: TutorialStep.readQuizResult,
+      quizChoice: choice,
+      prompt: choice == ReadQuizChoice.protectStrongCard
+          ? 'READ SUCCESS　読み的中！'
+          : 'その可能性もある。今回は別の意図でした',
+      learning: 'ゼファは強いカードを温存しようとしていました。',
+    );
+  }
+
+  void useRead() {
+    if (state.step != TutorialStep.readQuizResult) return;
+    state = state.copyWith(
+      step: TutorialStep.chooseCard,
+      prompt: 'その読みを使って、次の一手を考えてください',
+    );
   }
 
   void selectCard(GameCard card) {
     if (state.step != TutorialStep.chooseCard) return;
+    if (state.lesson == 1) {
+      state = state.copyWith(
+        selectedCard: card,
+        step: TutorialStep.result,
+        prompt: 'これで仮面を場に出せました。',
+        learning: '毎回、手札から仮面を1枚選び、裏向きで場に出します。',
+      );
+      return;
+    }
     if (state.lesson == 4) {
       state = state.copyWith(
         selectedCard: card,
         step: TutorialStep.chooseRetreat,
-        prompt: '勝てないと思ったら撤退。カードを手札へ戻せます',
+        prompt: '今回は勝つのが難しそうです。こんな時は撤退できます。',
       );
       return;
     }
@@ -38,7 +85,7 @@ class TutorialController extends Notifier<TutorialState> {
       state = state.copyWith(
         selectedCard: card,
         step: TutorialStep.chooseAmbush,
-        prompt: 'ゼファが逃げようとしています。奇襲で決戦へ戻せます',
+        prompt: 'ゼファが撤退した。強いカードを守ろうとしているのかも。',
       );
       return;
     }
@@ -46,16 +93,14 @@ class TutorialController extends Notifier<TutorialState> {
       state = state.copyWith(
         selectedCard: card,
         step: TutorialStep.chooseAction,
-        prompt: state.freeRound == 1
-            ? 'ゼファは前の勝負を避けた。何を守ろうとした？'
-            : '前の行動を手がかりに、決戦か撤退を選んでください',
+        prompt: '過去の撤退を手がかりに、決戦か撤退を選んでください。',
       );
       return;
     }
     _resolve(card);
   }
 
-  void freeBattle() {
+  void battle() {
     if (state.lesson != 7 ||
         state.step != TutorialStep.chooseAction ||
         state.selectedCard == null) {
@@ -64,17 +109,17 @@ class TutorialController extends Notifier<TutorialState> {
     _resolve(state.selectedCard!);
   }
 
-  void freeRetreat() {
+  void retreatFromRead() {
     if (state.lesson != 7 ||
         state.step != TutorialStep.chooseAction ||
         state.retreatsRemaining == 0) {
       return;
     }
-    _analytics.log(AnalyticsEvent.retreatUsed, {'mode': 'tutorial_free'});
+    _analytics.log(AnalyticsEvent.retreatUsed, {'mode': 'tutorial_read'});
     state = state.copyWith(
       step: TutorialStep.result,
-      prompt: '撤退してカードを温存しました',
-      learning: 'ゼファにも「高い数字を守った？」という手がかりを与えました',
+      prompt: '撤退してカードを温存しました。',
+      learning: '相手の行動を読んだうえで、勝負しないことも一つの答えです。',
       retreatsRemaining: state.retreatsRemaining - 1,
       cardReturned: true,
     );
@@ -85,8 +130,8 @@ class TutorialController extends Notifier<TutorialState> {
     _analytics.log(AnalyticsEvent.retreatUsed, {'mode': 'tutorial'});
     state = state.copyWith(
       step: TutorialStep.result,
-      prompt: 'カードが手札へ戻りました',
-      learning: 'カードは手札へ戻りました。撤退は残り1回です',
+      prompt: '撤退 ×2 → 撤退 ×1',
+      learning: 'カードを手札へ戻し、大切なカードを後の勝負に残せます。',
       retreatsRemaining: state.retreatsRemaining - 1,
       cardReturned: true,
     );
@@ -101,46 +146,31 @@ class TutorialController extends Notifier<TutorialState> {
       playerCard: state.selectedCard!,
       cpuCard: state.cpuCard!,
     );
+    final points = result.outcome == BattleOutcome.playerWin
+        ? result.pointsAwarded
+        : 0;
     state = state.copyWith(
       step: TutorialStep.result,
       result: result,
-      prompt: '奇襲成功！ 強制決戦になりました',
-      learning: '逃げる相手を決戦へ引き戻しました。奇襲は残り0回です',
+      score: state.score + points,
+      prompt: '奇襲成功！ 逃げるゼファを強制決戦へ戻しました。',
+      learning: '奇襲は撤退を阻止できます。ただし1試合に1回だけです。',
       ambushesRemaining: state.ambushesRemaining - 1,
     );
   }
 
-  void next() {
+  void nextLesson() {
     if (state.step != TutorialStep.result) return;
     _analytics.log(AnalyticsEvent.tutorialLessonCompleted, {
       'lesson': state.lesson,
     });
-    if (state.lesson == 7 && state.freeRound < 3) {
-      state = _lesson(
-        7,
-        freeRound: state.freeRound + 1,
-        score: state.score,
-        retreatsRemaining: state.retreatsRemaining,
-      );
-      return;
-    }
     if (state.lesson == 7) {
       _analytics.log(AnalyticsEvent.tutorialCompleted);
       state = state.copyWith(step: TutorialStep.completed);
       return;
     }
-    final nextLesson = state.lesson + 1;
-    _analytics.log(AnalyticsEvent.tutorialLessonStarted, {
-      'lesson': nextLesson,
-    });
-    state = _lesson(nextLesson);
+    _startLesson(state.lesson + 1);
   }
-
-  String get hint => switch (state.freeRound) {
-    1 => 'ゼファは慎重です。撤退したなら、高い数字を守った可能性があります',
-    2 => '同じ行動が続くとは限りません。使った数字も手がかりです',
-    _ => '決戦・撤退の履歴から、次の一手を予想してみましょう',
-  };
 
   void _resolve(GameCard card) {
     final result = BattleRules.resolve(
@@ -150,117 +180,104 @@ class TutorialController extends Notifier<TutorialState> {
     final points = result.outcome == BattleOutcome.playerWin
         ? result.pointsAwarded
         : 0;
+    final prompt = switch (state.lesson) {
+      2 => 'SUNの勝利！',
+      3 => 'あなたの勝利！　5 > 2',
+      6 => '相手の5に勝利 → +5 pt',
+      7 when result.outcome == BattleOutcome.playerWin =>
+        'READ SUCCESS　ゼファの守りを見抜いた！',
+      _ =>
+        result.outcome == BattleOutcome.playerWin
+            ? 'あなたの勝ち！'
+            : result.outcome == BattleOutcome.cpuWin
+            ? 'ゼファの勝ち'
+            : '引き分け',
+    };
     state = state.copyWith(
       selectedCard: card,
       step: TutorialStep.result,
       result: result,
       score: state.score + points,
-      prompt: state.lesson == 6
-          ? '相手の5に勝利 → +${result.pointsAwarded} pt'
-          : result.outcome == BattleOutcome.playerWin
-          ? 'あなたの勝ち！'
-          : result.outcome == BattleOutcome.cpuWin
-          ? 'ゼファの勝ち'
-          : '引き分け',
-      learning: _learningFor(state.lesson, result),
+      prompt: prompt,
+      learning: _learningFor(state.lesson),
     );
   }
 
-  String? _learningFor(int lesson, BattleResult result) => switch (lesson) {
-    1 => null,
-    2 => 'SUNはMOONに強い',
-    3 => '同じ属性なら数字が大きい方が勝ちます',
-    6 => '勝者は敗者のカードの数字を得点として獲得します',
-    7 =>
-      state.freeRound == 1 && result.outcome == BattleOutcome.playerWin
-          ? 'READ SUCCESS｜撤退から温存カードを予想できました'
-          : '答えは一つではありません。行動の履歴が次の読みの手がかりです',
+  String? _learningFor(int lesson) => switch (lesson) {
+    2 => 'SUNはMOONに強い。',
+    3 => '同じ属性なら、数字が大きい方が勝ちます。',
+    6 => '相手の数字が得点。高い数字は強いぶん、倒されるリスクも大きい。',
+    7 => '過去の行動 → 意図を推理 → 次のカードを選ぶ。それがMASKDです。',
     _ => null,
   };
 
-  TutorialState _lesson(
-    int lesson, {
-    int freeRound = 1,
-    int score = 0,
-    int retreatsRemaining = 2,
-  }) {
+  void _startLesson(int lesson) {
+    _analytics.log(AnalyticsEvent.tutorialLessonStarted, {'lesson': lesson});
     final data = switch (lesson) {
       1 => (
         'Lesson 1　カードを出す',
-        'カードを1枚選んでください',
+        'カードを出す基本操作を覚える',
+        'まずは手札から、仮面を1枚選んでください。',
         const [GameCard(attribute: CardAttribute.sun, number: 4)],
         const GameCard(attribute: CardAttribute.sun, number: 1),
       ),
       2 => (
         'Lesson 2　属性で勝つ',
-        'SUNを出してみましょう',
+        'SUN / MOON / DARKの属性相性を覚える',
+        '相手はMOON。SUNはMOONに強いため、今回はSUNが有利です。',
         const [GameCard(attribute: CardAttribute.sun, number: 1)],
         const GameCard(attribute: CardAttribute.moon, number: 5),
       ),
       3 => (
         'Lesson 3　数字で勝つ',
-        '同じ属性のカードで勝負します',
+        '同じ属性なら数字で勝負することを覚える',
+        '同じSUN同士。数字の大きいカードを選んでください。',
         const [GameCard(attribute: CardAttribute.sun, number: 5)],
         const GameCard(attribute: CardAttribute.sun, number: 2),
       ),
       4 => (
-        'Lesson 4　撤退',
-        '不利なカードを場に出してください',
+        'Lesson 4　撤退する',
+        '撤退でカードを温存できることを覚える',
+        '不利な場面です。カードを出した後、撤退を試します。',
         const [GameCard(attribute: CardAttribute.moon, number: 1)],
         const GameCard(attribute: CardAttribute.sun, number: 4),
       ),
       5 => (
-        'Lesson 5　奇襲',
-        'カードを場に出してください',
+        'Lesson 5　奇襲する',
+        '奇襲で相手の撤退を阻止できることを覚える',
+        'ゼファが撤退する場面です。逃がすか追うかを考えます。',
         const [GameCard(attribute: CardAttribute.moon, number: 4)],
         const GameCard(attribute: CardAttribute.dark, number: 5),
       ),
       6 => (
-        'Lesson 6　得点',
-        '相手の5に勝ってください',
-        const [GameCard(attribute: CardAttribute.kaos, number: 0)],
+        'Lesson 6　得点する',
+        '勝つと相手の数字が得点になることを覚える',
+        '相手のMOON 5をSUNで倒し、得点の仕組みを確認します。',
+        const [GameCard(attribute: CardAttribute.sun, number: 1)],
         const GameCard(attribute: CardAttribute.moon, number: 5),
       ),
-      _ => _freeRound(freeRound),
+      _ => (
+        'Lesson 7　相手を読む',
+        '過去の行動から意図を推理する',
+        'ゼファの撤退を手がかりに、次の一手を考えます。',
+        const [
+          GameCard(attribute: CardAttribute.dark, number: 2),
+          GameCard(attribute: CardAttribute.sun, number: 4),
+        ],
+        const GameCard(attribute: CardAttribute.sun, number: 3),
+      ),
     };
-    return TutorialState(
+    state = TutorialState(
       lesson: lesson,
-      step: TutorialStep.chooseCard,
+      step: TutorialStep.lessonBriefing,
       title: data.$1,
-      prompt: data.$2,
-      playerCards: data.$3,
-      cpuCard: data.$4,
-      freeRound: freeRound,
-      score: score,
-      retreatsRemaining: retreatsRemaining,
+      objective: data.$2,
+      prompt: data.$3,
+      playerCards: data.$4,
+      cpuCard: data.$5,
+      score: state.score,
+      retreatsRemaining: state.retreatsRemaining,
+      ambushesRemaining: state.ambushesRemaining,
     );
-  }
-
-  (String, String, List<GameCard>, GameCard) _freeRound(int round) {
-    final cards = switch (round) {
-      1 => const [
-        GameCard(attribute: CardAttribute.dark, number: 2),
-        GameCard(attribute: CardAttribute.sun, number: 4),
-      ],
-      2 => const [
-        GameCard(attribute: CardAttribute.air, number: 3),
-        GameCard(attribute: CardAttribute.moon, number: 5),
-      ],
-      _ => const [
-        GameCard(attribute: CardAttribute.kaos, number: 1),
-        GameCard(attribute: CardAttribute.dark, number: 3),
-      ],
-    };
-    final cpu = switch (round) {
-      1 => const GameCard(attribute: CardAttribute.sun, number: 3),
-      2 => const GameCard(attribute: CardAttribute.dark, number: 4),
-      _ => const GameCard(attribute: CardAttribute.sun, number: 5),
-    };
-    final prompt = switch (round) {
-      1 => '前ラウンド、ゼファは撤退した。何を守ろうとした？',
-      2 => 'ゼファが使った数字と行動を思い出してください',
-      _ => '読みの手がかりを集め、最後の行動を選んでください',
-    };
-    return ('Lesson 7　相手を読む $round/3', prompt, cards, cpu);
   }
 }
