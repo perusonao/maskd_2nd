@@ -7,6 +7,7 @@ import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/models/game_state.dart';
 import 'package:maskd_2nd/features/game/state/game_controller.dart';
+import 'package:maskd_2nd/features/game/widgets/attribute_help.dart';
 import 'package:maskd_2nd/features/game/widgets/game_card_widget.dart';
 import 'package:maskd_2nd/features/game/widgets/player_summary.dart';
 import 'package:maskd_2nd/shared/layout/portrait_app_frame.dart';
@@ -55,6 +56,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     mode: widget.mode,
                     cpuName: cpuName,
                     round: state.round,
+                    onHelp: () => showAttributeHelp(context),
                   ),
                   PlayerSummary(
                     name: cpuName,
@@ -142,11 +144,13 @@ class _Header extends StatelessWidget {
     required this.mode,
     required this.cpuName,
     required this.round,
+    required this.onHelp,
   });
 
   final GameMode mode;
   final String cpuName;
   final int round;
+  final VoidCallback onHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -211,12 +215,17 @@ class _Header extends StatelessWidget {
           ),
           SizedBox(
             width: 36,
-            child: Icon(
-              mode == GameMode.cpuBeginner
-                  ? Icons.shield_outlined
-                  : Icons.auto_awesome_outlined,
-              color: AppColors.gold,
-              size: 21,
+            child: IconButton(
+              key: const Key('attribute-help-button'),
+              tooltip: '属性相性',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              onPressed: onHelp,
+              icon: const Icon(
+                Icons.help_outline,
+                color: AppColors.gold,
+                size: 21,
+              ),
             ),
           ),
         ],

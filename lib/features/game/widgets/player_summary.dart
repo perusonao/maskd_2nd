@@ -69,7 +69,12 @@ class PlayerSummary extends StatelessWidget {
                 maximum: 1,
               ),
               const Spacer(),
-              if (state.usedCards.isNotEmpty)
+              if (state.usedCards.isNotEmpty) ...[
+                const Text(
+                  '使用済み',
+                  key: Key('used-cards-label'),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 8),
+                ),
                 ...state.usedCards
                     .take(6)
                     .map(
@@ -84,6 +89,7 @@ class PlayerSummary extends StatelessWidget {
                         ),
                       ),
                     ),
+              ],
             ],
           ),
         ],

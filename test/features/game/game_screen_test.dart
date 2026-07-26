@@ -29,7 +29,28 @@ void main() {
     expect(find.textContaining('カードを公開して勝負'), findsOneWidget);
     expect(find.textContaining('カードを手札に戻して温存'), findsOneWidget);
     expect(find.textContaining('残り ×2'), findsOneWidget);
+    expect(find.byKey(const Key('attribute-help-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('対戦中に属性ヘルプを開いて閉じられる', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ProviderScope(child: MaskdApp()));
+    await tester.tap(find.byKey(const Key('beginner-mode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('attribute-help-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('属性ヘルプ'), findsOneWidget);
+    expect(find.textContaining('KAOS以外とは引き分け'), findsOneWidget);
+    expect(find.textContaining('同数なら非KAOS側が勝ち'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('attribute-help-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('hand-card-0')), findsOneWidget);
   });
 
   testWidgets('オンライン対戦は準備中と案内する', (tester) async {
