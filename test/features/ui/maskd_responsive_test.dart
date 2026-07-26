@@ -39,13 +39,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('チュートリアルは360x640で試練と手札を表示する', (tester) async {
+  testWidgets('チュートリアルINTROは360x640で4ページを表示できる', (tester) async {
     await pumpPhone(tester, const TutorialScreen());
 
-    expect(find.text('TRAINING 1/7'), findsOneWidget);
-    expect(find.text('第一の試練'), findsOneWidget);
+    for (var page = 1; page <= 4; page++) {
+      expect(find.text('INTRO  $page/4'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      if (page < 4) {
+        await tester.tap(find.byKey(const Key('intro-next')));
+        await tester.pump();
+      }
+    }
     expect(find.byType(GameScreen), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('対戦画面は小型の320x568でも進行操作を表示する', (tester) async {
