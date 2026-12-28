@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('属性ヘルプ'), findsOneWidget);
-    expect(find.textContaining('KAOS以外とは引き分け'), findsOneWidget);
+    expect(find.textContaining('数字が相手以上なら引き分け'), findsOneWidget);
     expect(find.textContaining('同数なら非KAOS側が勝ち'), findsOneWidget);
     await tester.tap(find.byKey(const Key('attribute-help-close')));
     await tester.pumpAndSettle();

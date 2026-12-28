@@ -37,6 +37,13 @@ abstract final class BattleRules {
         player.attribute == CardAttribute.air) {
       return BattleOutcome.cpuWin;
     }
+    // AIRは数字が相手以上なら引き分け、下回れば負け。AIRが勝つことはない。
+    final playerAirLoses =
+        player.attribute == CardAttribute.air && player.number < cpu.number;
+    final cpuAirLoses =
+        cpu.attribute == CardAttribute.air && cpu.number < player.number;
+    if (playerAirLoses) return BattleOutcome.cpuWin;
+    if (cpuAirLoses) return BattleOutcome.playerWin;
     if (player.attribute == CardAttribute.air ||
         cpu.attribute == CardAttribute.air) {
       return BattleOutcome.draw;
@@ -105,7 +112,9 @@ abstract final class BattleRules {
     }
     if (player.attribute == CardAttribute.air ||
         cpu.attribute == CardAttribute.air) {
-      return 'AIRが絡んだため引き分け';
+      return outcome == BattleOutcome.draw
+          ? 'AIRは数字が相手以上なら引き分け'
+          : 'AIRは数字が相手を下回ると負け';
     }
     if (player.attribute == CardAttribute.kaos ||
         cpu.attribute == CardAttribute.kaos) {

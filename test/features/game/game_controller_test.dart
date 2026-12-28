@@ -11,9 +11,9 @@ import 'package:maskd_2nd/features/game/models/player_state.dart';
 import 'package:maskd_2nd/features/game/state/game_controller.dart';
 
 /// 常に撤退判定側に倒れる乱数（初級CPUは弱い札で撤退する）。
-class _HighRandom implements Random {
+class _LowRandom implements Random {
   @override
-  double nextDouble() => .99;
+  double nextDouble() => 0;
 
   @override
   int nextInt(int max) => 0;
@@ -27,7 +27,7 @@ const _cpuCard = GameCard(attribute: CardAttribute.moon, number: 0);
 
 /// 相手が撤退し、プレイヤーに奇襲が残っていない局面から始める。
 class _NoAmbushController extends GameController {
-  _NoAmbushController(super.mode) : super(random: _HighRandom());
+  _NoAmbushController(super.mode) : super(random: _LowRandom());
 
   @override
   GameState build() {

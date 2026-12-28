@@ -42,23 +42,64 @@ void main() {
     expect(view.playerUsedCards, isEmpty);
   });
 
-  test('初級CPUは弱い札で撤退し、奇襲しない', () {
-    final view = CpuPublicView(
-      cpuHand: const [],
-      cpuSelectedCard: const GameCard(attribute: CardAttribute.sun, number: 1),
-      cpuUsedCards: const [],
-      playerUsedCards: const [],
-      cpuScore: 0,
-      playerScore: 0,
-      cpuRetreats: 2,
-      cpuAmbushes: 1,
-      playerRetreats: 2,
-      playerAmbushes: 1,
-      playerActionHistory: const [],
-      round: 1,
-    );
+  CpuPublicView viewWith({
+    int? selected,
+    List<int> hand = const [],
+    int retreats = 2,
+  }) => CpuPublicView(
+    cpuHand: [
+      for (final number in hand)
+        GameCard(attribute: CardAttribute.sun, number: number),
+    ],
+    cpuSelectedCard: selected == null
+        ? null
+        : GameCard(attribute: CardAttribute.sun, number: selected),
+    cpuUsedCards: const [],
+    playerUsedCards: const [],
+    cpuScore: 0,
+    playerScore: 0,
+    cpuRetreats: retreats,
+    cpuAmbushes: 1,
+    playerRetreats: 2,
+    playerAmbushes: 1,
+    playerActionHistory: const [],
+    round: 1,
+  );
+
+  double retreatRate(int number) {
+    final strategy = BeginnerCpuStrategy(Random(7));
+    var retreats = 0;
+    for (var i = 0; i < 2000; i++) {
+      if (strategy.chooseAction(viewWith(selected: number)) ==
+          PlayerAction.retreat) {
+        retreats++;
+      }
+    }
+    return retreats / 2000;
+  }
+
+  test('初級CPUは0/1で約8割撤退、2は時々撤退、3以上は決戦する', () {
+    expect(retreatRate(0), closeTo(.8, .03));
+    expect(retreatRate(1), closeTo(.8, .03));
+    expect(retreatRate(2), closeTo(.2, .03));
+    for (final number in [3, 4, 5]) {
+      expect(retreatRate(number), 0);
+    }
+  });
+
+  test('初級CPUは撤退が尽きると決戦し、奇襲しない', () {
     final strategy = BeginnerCpuStrategy(Random(1));
-    expect(strategy.chooseAction(view), PlayerAction.retreat);
+    final view = viewWith(selected: 0, retreats: 0);
+    expect(strategy.chooseAction(view), PlayerAction.battle);
     expect(strategy.shouldAmbush(view), isFalse);
+  });
+
+  test('初級CPUは低い方から3枚の中で選び、5は温存する', () {
+    final strategy = BeginnerCpuStrategy(Random(3));
+    final picked = {
+      for (var i = 0; i < 200; i++)
+        strategy.chooseCard(viewWith(hand: [0, 1, 2, 3, 4, 5])).number,
+    };
+    expect(picked, {0, 1, 2});
   });
 }

@@ -74,7 +74,7 @@ class AttributeHelpDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 7),
-              const _RuleLine('AIR', 'KAOS以外とは引き分け'),
+              const _RuleLine('AIR', '数字が相手以上なら引き分け、下回れば負け'),
               const _RuleLine('KAOS', 'AIRには数字に関係なく勝つ'),
               const _RuleLine('KAOS 0 / 1', '数字5に勝つ'),
               const _RuleLine('KAOS 5', '数字1に負け、他属性の5に勝つ'),
