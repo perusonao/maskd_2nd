@@ -15,14 +15,25 @@ class IntermediateCpuStrategy implements CpuStrategy {
   @override
   GameCard chooseCard(CpuPublicView view) {
     final cards = [...view.cpuHand];
-    final highFirst = view.round <= 2 && _random.nextDouble() < 0.4;
-    cards.sort(
-      (a, b) => highFirst
-          ? b.number.compareTo(a.number)
-          : _cardValue(b, view).compareTo(_cardValue(a, view)),
-    );
+    if (view.playerSelectedNumber != null) {
+      // 選び直し: 場に残った相手の数字と属性候補に対して有利な札を選ぶ。
+      final scores = {
+        for (final card in cards)
+          card: view.odds(card)!.points + _random.nextDouble(),
+      };
+      cards.sort((a, b) => scores[b]!.compareTo(scores[a]!));
+    } else {
+      final highFirst = view.round <= 2 && _random.nextDouble() < 0.4;
+      cards.sort(
+        (a, b) => highFirst
+            ? b.number.compareTo(a.number)
+            : _cardValue(b, view).compareTo(_cardValue(a, view)),
+      );
+    }
     var selected = cards.first;
-    if (_lastNumber == selected.number && cards.length > 1) {
+    if (view.playerSelectedNumber == null &&
+        _lastNumber == selected.number &&
+        cards.length > 1) {
       selected = cards[1];
     }
     _lastNumber = selected.number;
@@ -34,17 +45,17 @@ class IntermediateCpuStrategy implements CpuStrategy {
     if (view.cpuRetreats == 0) return PlayerAction.battle;
     final card = view.cpuSelectedCard;
     if (card == null) return PlayerAction.battle;
+    final odds = view.odds(card);
+    if (odds == null) return PlayerAction.battle;
 
-    final bluffRetreat = card.number >= 4 && _random.nextDouble() < 0.18;
+    // 有利な強札でも時々退いて、読み切らせない。
+    final bluffRetreat = card.number >= 4 && _random.nextDouble() < 0.12;
     if (bluffRetreat) return PlayerAction.retreat;
 
-    final pressure = view.playerRetreatRate >= 0.45;
-    final battleChance = switch (card.number) {
-      0 => pressure ? 0.58 : 0.32,
-      1 => pressure ? 0.65 : 0.42,
-      2 => 0.62,
-      _ => 0.86,
-    };
+    final pressure = view.playerRetreatRate >= 0.45 ? 0.1 : 0.0;
+    final battleChance =
+        (0.6 + (odds.win - odds.lose) * 0.3 + odds.points * 0.12 + pressure)
+            .clamp(0.08, 0.95);
     return _random.nextDouble() < battleChance
         ? PlayerAction.battle
         : PlayerAction.retreat;
@@ -55,12 +66,14 @@ class IntermediateCpuStrategy implements CpuStrategy {
     if (view.cpuAmbushes == 0) return false;
     final card = view.cpuSelectedCard;
     if (card == null) return false;
+    final odds = view.odds(card);
+    if (odds == null || odds.win <= odds.lose || odds.points <= 0) {
+      return false;
+    }
     final importantMoment =
         view.cpuHand.length <= 2 || view.cpuScore < view.playerScore;
-    final opponentOftenRetreats = view.playerRetreatRate >= 0.4;
-    return card.number >= 3 &&
-        (importantMoment || opponentOftenRetreats) &&
-        _random.nextDouble() < 0.75;
+    final worthIt = odds.points >= 1.5 || importantMoment;
+    return worthIt && _random.nextDouble() < 0.75;
   }
 
   int _cardValue(GameCard card, CpuPublicView view) {

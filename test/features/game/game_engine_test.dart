@@ -44,7 +44,8 @@ void main() {
 
     expect(result.phase, GamePhase.gameFinished);
     expect(result.battleResult?.outcome, BattleOutcome.playerWin);
-    expect(result.player.score, 5);
+    // 最後の1枚どうしなので、得点は2倍。
+    expect(result.player.score, 10);
     expect(result.player.usedCards, [playerCard]);
     expect(result.cpu.usedCards, [cpuCard]);
     expect(result.player.selectedCard, isNull);

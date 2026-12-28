@@ -12,6 +12,7 @@ abstract final class BattleRules {
   static BattleResult resolve({
     required GameCard playerCard,
     required GameCard cpuCard,
+    bool finalRound = false,
   }) {
     final outcome = _judge(playerCard, cpuCard);
     final points = switch (outcome) {
@@ -19,12 +20,15 @@ abstract final class BattleRules {
       BattleOutcome.cpuWin => playerCard.number,
       BattleOutcome.draw => 0,
     };
+    final doubled = finalRound && outcome != BattleOutcome.draw;
+    final reason = _reason(playerCard, cpuCard, outcome);
     return BattleResult(
       outcome: outcome,
       playerCard: playerCard,
       cpuCard: cpuCard,
-      pointsAwarded: points,
-      reason: _reason(playerCard, cpuCard, outcome),
+      pointsAwarded: doubled ? points * 2 : points,
+      reason: doubled ? '$reason（最終ラウンド2倍）' : reason,
+      doubled: doubled,
     );
   }
 

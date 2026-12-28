@@ -8,6 +8,7 @@ class BattleResult {
     required this.cpuCard,
     required this.pointsAwarded,
     required this.reason,
+    this.doubled = false,
   });
 
   final BattleOutcome outcome;
@@ -15,4 +16,7 @@ class BattleResult {
   final GameCard cpuCard;
   final int pointsAwarded;
   final String reason;
+
+  /// 最終ラウンドの得点2倍が適用されたか。
+  final bool doubled;
 }

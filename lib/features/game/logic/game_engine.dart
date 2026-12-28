@@ -1,8 +1,10 @@
 import 'package:maskd_2nd/features/game/logic/battle_rules.dart';
+import 'package:maskd_2nd/features/game/logic/deduction.dart';
 import 'package:maskd_2nd/features/game/models/battle_result.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/models/game_state.dart';
+import 'package:maskd_2nd/features/game/models/round_record.dart';
 
 abstract final class GameEngine {
   static GameState placeCards(
@@ -143,9 +145,12 @@ abstract final class GameEngine {
     if (playerCard == null || cpuCard == null) {
       throw StateError('決戦するカードが揃っていません');
     }
+    // どちらも手札が空 = この決戦で試合が終わる最終ラウンド。
+    final finished = state.player.hand.isEmpty && state.cpu.hand.isEmpty;
     final result = BattleRules.resolve(
       playerCard: playerCard,
       cpuCard: cpuCard,
+      finalRound: finished,
     );
     var player = state.player.useSelectedCard();
     var cpu = state.cpu.useSelectedCard();
@@ -154,7 +159,6 @@ abstract final class GameEngine {
     } else if (result.outcome == BattleOutcome.cpuWin) {
       cpu = cpu.copyWith(score: cpu.score + result.pointsAwarded);
     }
-    final finished = player.hand.isEmpty && cpu.hand.isEmpty;
     return state.copyWith(
       player: player,
       cpu: cpu,
@@ -166,6 +170,28 @@ abstract final class GameEngine {
       reselectingSide: null,
       battleResult: result,
       message: _resultMessage(result),
+      history: [
+        ...state.history,
+        RoundRecord(round: state.round, battle: result),
+      ],
+    );
+  }
+
+  /// [viewer]から見た、相手の場のカードの属性候補（看破）。
+  static Set<CardAttribute> opponentCandidates(
+    GameState state, {
+    required PlayerSide viewer,
+  }) {
+    final (own, opponent) = viewer == PlayerSide.player
+        ? (state.player, state.cpu)
+        : (state.cpu, state.player);
+    final card = opponent.selectedCard;
+    if (card == null) return const {};
+    return Deduction.candidates(
+      ownDeal: [...own.hand, ?own.selectedCard, ...own.usedCards],
+      opponentUsed: opponent.usedCards,
+      // 場のカードの数字は公開情報。属性は参照しない。
+      number: card.number,
     );
   }
 
@@ -189,6 +215,10 @@ abstract final class GameEngine {
       battleResult: null,
       retreatingSide: null,
       message: '両者撤退。カードは手札に戻りました',
+      history: [
+        ...state.history,
+        RoundRecord(round: state.round),
+      ],
     );
   }
 

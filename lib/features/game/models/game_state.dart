@@ -1,6 +1,7 @@
 import 'package:maskd_2nd/features/game/models/battle_result.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/models/player_state.dart';
+import 'package:maskd_2nd/features/game/models/round_record.dart';
 
 const _unset = Object();
 
@@ -17,6 +18,7 @@ class GameState {
     this.retreatingSide,
     this.battleResult,
     this.message = 'カードを1枚選んでください',
+    this.history = const [],
   });
 
   final GameMode mode;
@@ -30,6 +32,14 @@ class GameState {
   final PlayerSide? retreatingSide;
   final BattleResult? battleResult;
   final String message;
+  final List<RoundRecord> history;
+
+  /// 両者が最後の1枚で戦うラウンド。決戦の得点が2倍になる。
+  bool get isFinalRound =>
+      !isFinished && _cardsLeft(player) == 1 && _cardsLeft(cpu) == 1;
+
+  static int _cardsLeft(PlayerState side) =>
+      side.hand.length + (side.selectedCard == null ? 0 : 1);
 
   bool get isFinished => phase == GamePhase.gameFinished;
 
@@ -51,6 +61,7 @@ class GameState {
     Object? retreatingSide = _unset,
     Object? battleResult = _unset,
     String? message,
+    List<RoundRecord>? history,
   }) {
     return GameState(
       mode: mode,
@@ -74,6 +85,7 @@ class GameState {
           ? this.battleResult
           : battleResult as BattleResult?,
       message: message ?? this.message,
+      history: history ?? this.history,
     );
   }
 }

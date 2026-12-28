@@ -33,11 +33,12 @@ class GameController extends Notifier<GameState> {
           ? AnalyticsEvent.cpuBeginnerStarted
           : AnalyticsEvent.cpuIntermediateStarted,
     );
+    final deal = InitialHandFactory.createDeal(_random);
     return GameState(
       mode: mode,
       phase: GamePhase.selectingCard,
-      player: PlayerState(hand: InitialHandFactory.createHand(_random)),
-      cpu: PlayerState(hand: InitialHandFactory.createHand(_random)),
+      player: PlayerState(hand: deal.player),
+      cpu: PlayerState(hand: deal.cpu),
     );
   }
 
@@ -131,6 +132,12 @@ class GameController extends Notifier<GameState> {
     playerAmbushes: state.player.ambushCardsRemaining,
     playerActionHistory: List.unmodifiable(state.player.actionHistory),
     round: state.round,
+    // 場に出た後の数字と、公開情報から絞った属性候補だけを渡す。
+    playerSelectedNumber: state.player.selectedCard?.number,
+    playerCandidates: GameEngine.opponentCandidates(
+      state,
+      viewer: PlayerSide.cpu,
+    ),
   );
 
   void _logResolution() {

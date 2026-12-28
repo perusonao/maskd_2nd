@@ -19,6 +19,9 @@ class BeginnerCpuStrategy implements CpuStrategy {
   /// 2で撤退する確率。
   static const middleRetreatChance = 0.2;
 
+  /// 相手の数字を見て、不利・有利なときに撤退確率を動かす幅。
+  static const oddsAdjustment = 0.2;
+
   @override
   GameCard chooseCard(CpuPublicView view) {
     final cards = [...view.cpuHand]..sort((a, b) => a.number - b.number);
@@ -35,11 +38,23 @@ class BeginnerCpuStrategy implements CpuStrategy {
     if (view.cpuRetreats == 0) return PlayerAction.battle;
     final card = view.cpuSelectedCard;
     if (card == null) return PlayerAction.battle;
-    final retreatChance = switch (card.number) {
+    var retreatChance = switch (card.number) {
       0 || 1 => 1 - weakBattleChance,
       2 => middleRetreatChance,
       _ => 0.0,
     };
+    final odds = view.odds(card);
+    if (odds != null) {
+      if (odds.lose > odds.win) {
+        // 弱い札でも2割は決戦する読みやすさを保つ。
+        retreatChance = min(
+          retreatChance + oddsAdjustment,
+          1 - weakBattleChance,
+        );
+      } else if (odds.win > odds.lose) {
+        retreatChance = max(retreatChance - oddsAdjustment, 0);
+      }
+    }
     return _random.nextDouble() < retreatChance
         ? PlayerAction.retreat
         : PlayerAction.battle;
