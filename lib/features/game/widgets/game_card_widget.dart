@@ -29,7 +29,8 @@ class GameCardWidget extends StatelessWidget {
       button: onTap != null,
       label: faceDown
           ? '裏向きのカード'
-          : '${attribute?.label ?? ''} ${card?.number ?? ''}',
+          : '${attribute?.label ?? ''} ${card?.number ?? ''}'
+                '${attribute == CardAttribute.air ? ' 数字が相手以上なら引き分け、下回れば負け' : ''}',
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -89,32 +90,49 @@ class GameCardWidget extends StatelessWidget {
                       ],
                     ),
                   )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _attributeIcon(attribute),
-                        color: color,
-                        size: compact ? 10 : 14,
+                // 文字拡大時もはみ出さないように全体を縮小する。
+                : Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _attributeIcon(attribute),
+                            color: color,
+                            size: compact ? 10 : 14,
+                          ),
+                          Text(
+                            attribute?.label ?? '—',
+                            style: TextStyle(
+                              color: color,
+                              fontSize: compact ? 7 : 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${card?.number ?? ''}',
+                            style: TextStyle(
+                              color: color,
+                              fontSize: compact ? 18 : 30,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (attribute == CardAttribute.air)
+                            Text(
+                              '以上で引分',
+                              key: const Key('air-card-note'),
+                              style: TextStyle(
+                                color: color,
+                                fontSize: compact ? 6 : 8,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                        ],
                       ),
-                      Text(
-                        attribute?.label ?? '—',
-                        style: TextStyle(
-                          color: color,
-                          fontSize: compact ? 7 : 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '${card?.number ?? ''}',
-                        style: TextStyle(
-                          color: color,
-                          fontSize: compact ? 18 : 30,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
           ),
         ),

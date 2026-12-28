@@ -40,21 +40,63 @@ void main() {
       expect(result.pointsAwarded, 2);
     });
 
-    test('AIRはKAOS以外と引き分け、KAOSはAIRに勝つ', () {
-      expect(
+    BattleOutcome judge(CardAttribute p, int pn, CardAttribute c, int cn) =>
         BattleRules.resolve(
-          playerCard: card(attribute: CardAttribute.air, number: 5),
-          cpuCard: card(attribute: CardAttribute.sun, number: 0),
-        ).outcome,
-        BattleOutcome.draw,
+          playerCard: card(attribute: p, number: pn),
+          cpuCard: card(attribute: c, number: cn),
+        ).outcome;
+
+    const air = CardAttribute.air;
+    const kaos = CardAttribute.kaos;
+    const others = [CardAttribute.sun, CardAttribute.moon, CardAttribute.dark];
+
+    test('AIRは数字が相手以上なら引き分け、下回れば負け（両側・全数字）', () {
+      for (final other in others) {
+        for (var a = 0; a <= 5; a++) {
+          for (var o = 0; o <= 5; o++) {
+            expect(
+              judge(air, a, other, o),
+              a >= o ? BattleOutcome.draw : BattleOutcome.cpuWin,
+              reason: 'AIR $a vs ${other.label} $o',
+            );
+            expect(
+              judge(other, o, air, a),
+              a >= o ? BattleOutcome.draw : BattleOutcome.playerWin,
+              reason: '${other.label} $o vs AIR $a',
+            );
+          }
+        }
+      }
+    });
+
+    test('AIR同士は小さい数字が負け、同数は引き分け', () {
+      expect(judge(air, 3, air, 3), BattleOutcome.draw);
+      expect(judge(air, 2, air, 3), BattleOutcome.cpuWin);
+      expect(judge(air, 3, air, 2), BattleOutcome.playerWin);
+    });
+
+    test('KAOSは数字に関係なくAIRに勝つ', () {
+      for (var k = 0; k <= 5; k++) {
+        for (var a = 0; a <= 5; a++) {
+          expect(judge(kaos, k, air, a), BattleOutcome.playerWin);
+          expect(judge(air, a, kaos, k), BattleOutcome.cpuWin);
+        }
+      }
+    });
+
+    test('AIRの負けは得点と理由文に反映される', () {
+      final lost = BattleRules.resolve(
+        playerCard: card(attribute: air, number: 2),
+        cpuCard: card(attribute: CardAttribute.sun, number: 3),
       );
-      expect(
-        BattleRules.resolve(
-          playerCard: card(attribute: CardAttribute.kaos, number: 0),
-          cpuCard: card(attribute: CardAttribute.air, number: 5),
-        ).outcome,
-        BattleOutcome.playerWin,
+      expect(lost.pointsAwarded, 2);
+      expect(lost.reason, 'AIRは数字が相手を下回ると負け');
+      final drawn = BattleRules.resolve(
+        playerCard: card(attribute: air, number: 3),
+        cpuCard: card(attribute: CardAttribute.sun, number: 3),
       );
+      expect(drawn.pointsAwarded, 0);
+      expect(drawn.reason, 'AIRは数字が相手以上なら引き分け');
     });
 
     test('KAOS 0/1は5に勝ち、KAOS 5は1に負ける', () {

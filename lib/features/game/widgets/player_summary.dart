@@ -68,28 +68,46 @@ class PlayerSummary extends StatelessWidget {
                 remaining: state.ambushCardsRemaining,
                 maximum: 1,
               ),
-              const Spacer(),
-              if (state.usedCards.isNotEmpty) ...[
-                const Text(
-                  '使用済み',
-                  key: Key('used-cards-label'),
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 8),
-                ),
-                ...state.usedCards
-                    .take(6)
-                    .map(
-                      (card) => Padding(
-                        padding: const EdgeInsets.only(left: 2),
-                        child: SizedBox(
-                          width: 21,
-                          height: 28,
-                          child: FittedBox(
-                            child: GameCardWidget(card: card, compact: true),
+              const SizedBox(width: 4),
+              // 使用済みが増えても幅に収まるように縮小する。
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (state.usedCards.isNotEmpty) ...[
+                        const Text(
+                          '使用済み',
+                          key: Key('used-cards-label'),
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 8,
                           ),
                         ),
-                      ),
-                    ),
-              ],
+                        ...state.usedCards
+                            .take(6)
+                            .map(
+                              (card) => Padding(
+                                padding: const EdgeInsets.only(left: 2),
+                                child: SizedBox(
+                                  width: 21,
+                                  height: 28,
+                                  child: FittedBox(
+                                    child: GameCardWidget(
+                                      card: card,
+                                      compact: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ],

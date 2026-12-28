@@ -70,6 +70,8 @@ class GameController extends Notifier<GameState> {
       _analytics.log(AnalyticsEvent.retreatUsed, {'side': 'cpu'});
     }
     _continueCpuDecisionIfNeeded();
+    // プレイヤーに奇襲がない場合はエンジンが自動で見逃すため、ここで選び直す。
+    _reselectCpu();
     _logResolution();
   }
 

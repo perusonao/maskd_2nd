@@ -160,17 +160,20 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 36,
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(
-                Icons.arrow_back,
-                size: 19,
-                color: AppColors.textMuted,
+            width: 44,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  size: 19,
+                  color: AppColors.textMuted,
+                ),
+                tooltip: 'ホームへ戻る',
               ),
-              tooltip: 'ホームへ戻る',
             ),
           ),
           Expanded(
@@ -179,6 +182,7 @@ class _Header extends StatelessWidget {
               children: [
                 Text(
                   'DUEL  •  ROUND $round',
+                  maxLines: 1,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.gold,
                     fontSize: 9,
@@ -204,6 +208,7 @@ class _Header extends StatelessWidget {
                     ),
                     Text(
                       difficulty,
+                      maxLines: 1,
                       style: Theme.of(
                         context,
                       ).textTheme.labelSmall?.copyWith(fontSize: 10),
@@ -214,17 +219,36 @@ class _Header extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 36,
-            child: IconButton(
-              key: const Key('attribute-help-button'),
-              tooltip: '属性相性',
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              onPressed: onHelp,
-              icon: const Icon(
-                Icons.help_outline,
-                color: AppColors.gold,
-                size: 21,
+            width: 44,
+            height: 42,
+            child: Tooltip(
+              message: '属性相性',
+              child: OutlinedButton(
+                key: const Key('attribute-help-button'),
+                onPressed: onHelp,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.goldBright,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(44, 42),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.help_outline, size: 16),
+                      Text(
+                        '相性',
+                        style: TextStyle(
+                          fontSize: 10,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -244,62 +268,79 @@ class _DuelArena extends StatelessWidget {
   Widget build(BuildContext context) {
     return OrnatePanel(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Text(
-            '相 手',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.gold,
-              letterSpacing: 2,
+      // 高さが足りない端末では全体を縮小し、はみ出さないようにする。
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: constraints.maxWidth,
+              maxWidth: constraints.maxWidth,
+              minHeight: constraints.maxHeight,
             ),
-          ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              _AnimatedFieldCard(
-                card: state.cpu.selectedCard ?? state.battleResult?.cpuCard,
-                faceDown: !reveal && state.cpu.selectedCard != null,
-                fromTop: true,
-              ),
-              if (state.reselectingSide == PlayerSide.player)
-                const Positioned(
-                  right: -35,
-                  top: 16,
-                  child: _FieldStatusLabel(label: '固定中'),
-                ),
-            ],
-          ),
-          Row(
-            children: [
-              const Expanded(child: Divider(color: AppColors.goldDark)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'VS',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.goldBright,
-                    fontSize: 17,
-                    fontStyle: FontStyle.italic,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Text(
+                  '相 手',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.gold,
+                    letterSpacing: 2,
                   ),
                 ),
-              ),
-              const Expanded(child: Divider(color: AppColors.goldDark)),
-            ],
-          ),
-          _AnimatedFieldCard(
-            card: state.player.selectedCard ?? state.battleResult?.playerCard,
-            faceDown: !reveal && state.player.selectedCard != null,
-            fromTop: false,
-          ),
-          Text(
-            'あ な た',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.gold,
-              letterSpacing: 2,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _AnimatedFieldCard(
+                      card:
+                          state.cpu.selectedCard ?? state.battleResult?.cpuCard,
+                      faceDown: !reveal && state.cpu.selectedCard != null,
+                      fromTop: true,
+                    ),
+                    if (state.reselectingSide == PlayerSide.player)
+                      const Positioned(
+                        right: -35,
+                        top: 16,
+                        child: _FieldStatusLabel(label: '固定中'),
+                      ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    const Expanded(child: Divider(color: AppColors.goldDark)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'VS',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.goldBright,
+                          fontSize: 17,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                    const Expanded(child: Divider(color: AppColors.goldDark)),
+                  ],
+                ),
+                _AnimatedFieldCard(
+                  card:
+                      state.player.selectedCard ??
+                      state.battleResult?.playerCard,
+                  faceDown: !reveal && state.player.selectedCard != null,
+                  fromTop: false,
+                ),
+                Text(
+                  'あ な た',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.gold,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -482,36 +523,39 @@ class _ResultSummary extends StatelessWidget {
         : '${playerWon ? 'あなた' : '相手'} +${result.pointsAwarded} pt';
     return Padding(
       padding: const EdgeInsets.only(top: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            '${result.playerCard.attribute.label} ${result.playerCard.number}',
-            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
-          ),
-          const Text(
-            '  VS  ',
-            style: TextStyle(color: AppColors.gold, fontSize: 8),
-          ),
-          Text(
-            '${result.cpuCard.attribute.label} ${result.cpuCard.number}',
-            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
-          ),
-          const Text('  •  ', style: TextStyle(color: AppColors.goldDark)),
-          Text(
-            points,
-            key: const Key('points-result'),
-            style: TextStyle(
-              color: playerWon
-                  ? AppColors.goldBright
-                  : cpuWon
-                  ? AppColors.danger
-                  : AppColors.textMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${result.playerCard.attribute.label} ${result.playerCard.number}',
+              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
             ),
-          ),
-        ],
+            const Text(
+              '  VS  ',
+              style: TextStyle(color: AppColors.gold, fontSize: 8),
+            ),
+            Text(
+              '${result.cpuCard.attribute.label} ${result.cpuCard.number}',
+              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
+            ),
+            const Text('  •  ', style: TextStyle(color: AppColors.goldDark)),
+            Text(
+              points,
+              key: const Key('points-result'),
+              style: TextStyle(
+                color: playerWon
+                    ? AppColors.goldBright
+                    : cpuWon
+                    ? AppColors.danger
+                    : AppColors.textMuted,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -694,7 +738,8 @@ class _Hand extends StatelessWidget {
         state.phase == GamePhase.selectingCard &&
         state.reselectingSide != PlayerSide.cpu;
     return SizedBox(
-      height: 59,
+      // ラベル + カード(50px)が見切れない高さ。
+      height: 70,
       child: Column(
         children: [
           Text(
@@ -705,19 +750,27 @@ class _Hand extends StatelessWidget {
               letterSpacing: 1.5,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Expanded(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (final card in state.player.hand)
                   Expanded(
-                    child: Center(
-                      child: GameCardWidget(
-                        key: Key('hand-card-${card.number}'),
-                        card: card,
-                        compact: true,
-                        onTap: canSelect ? () => onSelect(card) : null,
+                    // カードの左右の余白もタップ領域にする。
+                    child: GestureDetector(
+                      key: Key('hand-cell-${card.number}'),
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTap: canSelect ? () => onSelect(card) : null,
+                      child: Center(
+                        child: GameCardWidget(
+                          key: Key('hand-card-${card.number}'),
+                          card: card,
+                          compact: true,
+                          onTap: canSelect ? () => onSelect(card) : null,
+                        ),
                       ),
                     ),
                   ),

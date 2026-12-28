@@ -142,7 +142,7 @@ void main() {
         await tester.tap(find.byKey(const Key('attribute-guide-details')));
         await tester.pumpAndSettle();
         expect(find.text('属性ヘルプ'), findsOneWidget);
-        expect(find.textContaining('KAOS以外とは引き分け'), findsOneWidget);
+        expect(find.textContaining('数字が相手以上なら引き分け'), findsOneWidget);
         await tester.tap(find.byKey(const Key('attribute-help-close')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('attribute-guide-ack')));
