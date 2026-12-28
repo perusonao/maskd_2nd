@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maskd_2nd/app/theme/app_colors.dart';
 import 'package:maskd_2nd/features/game/logic/cpu/cpu_personality.dart';
+import 'package:maskd_2nd/features/game/logic/game_engine.dart';
 import 'package:maskd_2nd/features/game/models/battle_result.dart';
 import 'package:maskd_2nd/features/game/models/game_card.dart';
 import 'package:maskd_2nd/features/game/models/game_enums.dart';
 import 'package:maskd_2nd/features/game/models/game_state.dart';
 import 'package:maskd_2nd/features/game/state/game_controller.dart';
 import 'package:maskd_2nd/features/game/widgets/attribute_help.dart';
+import 'package:maskd_2nd/features/game/widgets/candidate_badge.dart';
 import 'package:maskd_2nd/features/game/widgets/game_card_widget.dart';
+import 'package:maskd_2nd/features/game/widgets/match_result.dart';
 import 'package:maskd_2nd/features/game/widgets/player_summary.dart';
 import 'package:maskd_2nd/shared/layout/portrait_app_frame.dart';
 import 'package:maskd_2nd/shared/widgets/maskd_chrome.dart';
@@ -56,34 +59,44 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     mode: widget.mode,
                     cpuName: cpuName,
                     round: state.round,
+                    finalRound: state.isFinalRound,
                     onHelp: () => showAttributeHelp(context),
                   ),
-                  PlayerSummary(
-                    name: cpuName,
-                    state: state.cpu,
-                    showHandCount: true,
-                  ),
-                  const SizedBox(height: 5),
-                  Expanded(
-                    child: _DuelArena(state: state, reveal: reveal),
-                  ),
-                  const SizedBox(height: 5),
-                  _PhaseGuide(state: state, mode: widget.mode),
-                  const SizedBox(height: 5),
-                  _Actions(
-                    state: state,
-                    mode: widget.mode,
-                    controller: controller,
-                    onAmbush: () => _ambush(controller),
-                  ),
-                  const SizedBox(height: 5),
-                  PlayerSummary(
-                    name: 'あなた',
-                    state: state.player,
-                    showHandCount: false,
-                  ),
-                  const SizedBox(height: 4),
-                  _Hand(state: state, onSelect: controller.selectCard),
+                  if (state.isFinished)
+                    Expanded(
+                      child: MatchResult(
+                        state: state,
+                        title: _finishTitle(state),
+                        onHome: () => Navigator.of(context).pop(),
+                      ),
+                    )
+                  else ...[
+                    PlayerSummary(
+                      name: cpuName,
+                      state: state.cpu,
+                      showHandCount: true,
+                    ),
+                    const SizedBox(height: 5),
+                    Expanded(
+                      child: _DuelArena(state: state, reveal: reveal),
+                    ),
+                    const SizedBox(height: 5),
+                    _PhaseGuide(state: state, mode: widget.mode),
+                    const SizedBox(height: 5),
+                    _Actions(
+                      state: state,
+                      controller: controller,
+                      onAmbush: () => _ambush(controller),
+                    ),
+                    const SizedBox(height: 5),
+                    PlayerSummary(
+                      name: 'あなた',
+                      state: state.player,
+                      showHandCount: false,
+                    ),
+                    const SizedBox(height: 4),
+                    _Hand(state: state, onSelect: controller.selectCard),
+                  ],
                 ],
               ),
             ),
@@ -130,6 +143,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
+  String _finishTitle(GameState state) => switch (state.finalOutcome) {
+    BattleOutcome.playerWin =>
+      widget.mode == GameMode.cpuBeginner ? 'ゼファの守りを見抜いた' : 'アルルの企みを読み切った',
+    BattleOutcome.cpuWin => '仮面を読み切れなかった',
+    _ => '互いの仮面は崩れなかった',
+  };
+
   Future<void> _ambush(GameController controller) async {
     setState(() => _showAmbushFlash = true);
     await Future<void>.delayed(const Duration(milliseconds: 420));
@@ -144,12 +164,14 @@ class _Header extends StatelessWidget {
     required this.mode,
     required this.cpuName,
     required this.round,
+    required this.finalRound,
     required this.onHelp,
   });
 
   final GameMode mode;
   final String cpuName;
   final int round;
+  final bool finalRound;
   final VoidCallback onHelp;
 
   @override
@@ -181,12 +203,15 @@ class _Header extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'DUEL  •  ROUND $round',
+                  finalRound ? '最終ラウンド  得点2倍' : 'DUEL  •  ROUND $round',
+                  key: const Key('round-label'),
                   maxLines: 1,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.gold,
-                    fontSize: 9,
-                    letterSpacing: 2,
+                    color: finalRound ? AppColors.goldBright : AppColors.gold,
+                    fontSize: finalRound ? 10 : 9,
+                    height: 1.2,
+                    fontWeight: finalRound ? FontWeight.w800 : null,
+                    letterSpacing: finalRound ? 1 : 2,
                   ),
                 ),
                 Row(
@@ -266,6 +291,10 @@ class _DuelArena extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final candidates = GameEngine.opponentCandidates(
+      state,
+      viewer: PlayerSide.player,
+    );
     return OrnatePanel(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       // 高さが足りない端末では全体を縮小し、はみ出さないようにする。
@@ -296,13 +325,20 @@ class _DuelArena extends StatelessWidget {
                       card:
                           state.cpu.selectedCard ?? state.battleResult?.cpuCard,
                       faceDown: !reveal && state.cpu.selectedCard != null,
+                      showNumber: true,
                       fromTop: true,
                     ),
                     if (state.reselectingSide == PlayerSide.player)
                       const Positioned(
-                        right: -35,
+                        left: -40,
                         top: 16,
                         child: _FieldStatusLabel(label: '固定中'),
+                      ),
+                    if (!reveal && candidates.isNotEmpty)
+                      Positioned(
+                        left: 44,
+                        top: 0,
+                        child: CandidateBadge(candidates: candidates),
                       ),
                   ],
                 ),
@@ -327,7 +363,8 @@ class _DuelArena extends StatelessWidget {
                   card:
                       state.player.selectedCard ??
                       state.battleResult?.playerCard,
-                  faceDown: !reveal && state.player.selectedCard != null,
+                  // 自分のカードは常に表向き。
+                  faceDown: false,
                   fromTop: false,
                 ),
                 Text(
@@ -376,8 +413,10 @@ class _AnimatedFieldCard extends StatelessWidget {
     required this.card,
     required this.faceDown,
     required this.fromTop,
+    this.showNumber = false,
   });
 
+  final bool showNumber;
   final GameCard? card;
   final bool faceDown;
   final bool fromTop;
@@ -398,6 +437,7 @@ class _AnimatedFieldCard extends StatelessWidget {
         key: ValueKey('$card-$faceDown'),
         card: card,
         faceDown: faceDown,
+        showNumber: showNumber,
         compact: true,
       ),
     );
@@ -498,10 +538,12 @@ class _PhaseGuide extends StatelessWidget {
               state.phase == GamePhase.roundResult)
             _BeginnerReadFeedback(state: state),
           if (result == null && !bothRetreated)
-            const Text(
-              '得点ルール：勝つと、相手カードの数字が得点',
-              key: Key('score-rule'),
-              style: TextStyle(color: AppColors.goldBright, fontSize: 8),
+            Text(
+              state.isFinalRound
+                  ? '最終ラウンド：勝つと、相手の数字の2倍が得点'
+                  : '得点ルール：勝つと、相手カードの数字が得点',
+              key: const Key('score-rule'),
+              style: const TextStyle(color: AppColors.goldBright, fontSize: 8),
             ),
         ],
       ),
@@ -587,13 +629,11 @@ class _BeginnerReadFeedback extends StatelessWidget {
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.state,
-    required this.mode,
     required this.controller,
     required this.onAmbush,
   });
 
   final GameState state;
-  final GameMode mode;
   final GameController controller;
   final VoidCallback onAmbush;
 
@@ -677,48 +717,6 @@ class _Actions extends StatelessWidget {
           subtitle: '相手の行動を次の読みにつなげる',
           compact: true,
           onPressed: controller.nextRound,
-        ),
-      );
-    }
-    if (state.phase == GamePhase.gameFinished) {
-      final won = state.finalOutcome == BattleOutcome.playerWin;
-      final label = switch (state.finalOutcome) {
-        BattleOutcome.playerWin =>
-          mode == GameMode.cpuBeginner ? 'ゼファの守りを見抜いた' : 'アルルの企みを読み切った',
-        BattleOutcome.cpuWin => '仮面を読み切れなかった',
-        _ => '互いの仮面は崩れなかった',
-      };
-      return OrnatePanel(
-        highlighted: won,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    '${state.player.score} - ${state.cpu.score}',
-                    style: const TextStyle(
-                      color: AppColors.goldBright,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text(
-                'ホームへ',
-                style: TextStyle(color: AppColors.textMuted),
-              ),
-            ),
-          ],
         ),
       );
     }
