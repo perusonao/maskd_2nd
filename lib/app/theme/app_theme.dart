@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:maskd_2nd/app/theme/app_colors.dart';
 
 abstract final class AppTheme {
+  /// 同梱フォント。欧文は既定のまま、日本語だけこれで描く。
+  static const japaneseFontFallback = ['MaskdSansJP'];
+
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.gold,
@@ -13,6 +16,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: japaneseFontFallback,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
@@ -63,7 +67,10 @@ abstract final class AppTheme {
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: TextStyle(color: AppColors.ivory),
+        contentTextStyle: TextStyle(
+          color: AppColors.ivory,
+          fontFamilyFallback: japaneseFontFallback,
+        ),
         shape: Border(top: BorderSide(color: AppColors.goldDark)),
       ),
     );
