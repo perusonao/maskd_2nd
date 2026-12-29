@@ -141,11 +141,14 @@ class _ModeButton extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        // 狭い端末でも省略せず、縮小して全文を見せる。
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                       ),
                       if (recommended) ...[

@@ -63,6 +63,7 @@ abstract final class GameEngine {
       cpu: cpu,
       playerAction: playerAction,
       cpuAction: cpuAction,
+      cpuRepicked: false,
       phase: GamePhase.retreatResolution,
     );
 
@@ -133,6 +134,7 @@ abstract final class GameEngine {
       phase: GamePhase.selectingCard,
       reselectingSide: retreating,
       retreatingSide: null,
+      cpuRepicked: retreating == PlayerSide.cpu,
       message: retreating == PlayerSide.player
           ? 'カードを温存しました。別のカードを選んでください'
           : '相手はカードを選び直しています',

@@ -468,7 +468,11 @@ class _PhaseGuide extends StatelessWidget {
         '相手のカードは場に残っています',
       ),
       GamePhase.selectingCard => ('STEP 1', '仮面を1枚選べ', '相手も同時に1枚選んでいます'),
-      GamePhase.selectingAction => ('STEP 2', '相手の意思を読め', 'この勝負に来ると思う？'),
+      GamePhase.selectingAction => (
+        'STEP 2',
+        '相手の意思を読め',
+        state.cpuRepicked ? '相手は撤退して選び直した。今度は来る？' : 'この勝負に来ると思う？',
+      ),
       GamePhase.ambushDecision when isAmbush => (
         'SPECIAL',
         '相手が撤退した',

@@ -67,6 +67,7 @@ void main() {
     expect(state.player.selectedCard, _playerCard);
     expect(state.cpu.selectedCard, isNotNull);
     expect(state.cpu.retreatCardsRemaining, 1);
+    expect(state.cpuRepicked, isTrue);
   });
 
   testWidgets('自動見逃し後の画面は決戦ボタンを再表示する', (tester) async {
@@ -87,6 +88,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('相手の意思を読め'), findsOneWidget);
+    expect(find.text('相手は撤退して選び直した。今度は来る？'), findsOneWidget);
+    // 2行目の残り回数まで表示される。
+    final subtitle = tester.widget<Text>(find.textContaining('残り ×'));
+    expect(subtitle.maxLines, isNull);
+    expect(subtitle.overflow, isNull);
     expect(find.byKey(const Key('battle-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

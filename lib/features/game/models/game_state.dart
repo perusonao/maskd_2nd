@@ -19,6 +19,7 @@ class GameState {
     this.battleResult,
     this.message = 'カードを1枚選んでください',
     this.history = const [],
+    this.cpuRepicked = false,
   });
 
   final GameMode mode;
@@ -33,6 +34,9 @@ class GameState {
   final BattleResult? battleResult;
   final String message;
   final List<RoundRecord> history;
+
+  /// 直前に相手が撤退して選び直したか（画面の案内用）。
+  final bool cpuRepicked;
 
   /// 両者が最後の1枚で戦うラウンド。決戦の得点が2倍になる。
   bool get isFinalRound =>
@@ -62,6 +66,7 @@ class GameState {
     Object? battleResult = _unset,
     String? message,
     List<RoundRecord>? history,
+    bool? cpuRepicked,
   }) {
     return GameState(
       mode: mode,
@@ -86,6 +91,7 @@ class GameState {
           : battleResult as BattleResult?,
       message: message ?? this.message,
       history: history ?? this.history,
+      cpuRepicked: cpuRepicked ?? this.cpuRepicked,
     );
   }
 }
