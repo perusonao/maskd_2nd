@@ -21,82 +21,101 @@ class AttributeHelpDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: OrnatePanel(
-          highlighted: true,
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.hub_outlined, color: AppColors.gold),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      '属性ヘルプ',
+        child: LayoutBuilder(
+          // 小さい端末では全体を縮小し、スクロールなしで収める。
+          builder: (context, constraints) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              child: OrnatePanel(
+                highlighted: true,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.hub_outlined, color: AppColors.gold),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            '属性ヘルプ',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('attribute-help-close'),
+                          tooltip: '閉じる',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      '基本の3属性',
                       style: TextStyle(
+                        color: AppColors.goldBright,
                         fontWeight: FontWeight.w800,
-                        fontSize: 18,
                       ),
                     ),
-                  ),
-                  IconButton(
-                    key: const Key('attribute-help-close'),
-                    tooltip: '閉じる',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: AppColors.textMuted),
-                  ),
-                ],
-              ),
-              const Text(
-                '基本の3属性',
-                style: TextStyle(
-                  color: AppColors.goldBright,
-                  fontWeight: FontWeight.w800,
+                    const SizedBox(height: 8),
+                    const AttributeCycleDiagram(),
+                    const SizedBox(height: 5),
+                    const Text(
+                      '矢印の先に強い',
+                      style: TextStyle(color: AppColors.gold, fontSize: 11),
+                    ),
+                    const Divider(color: AppColors.goldDark, height: 22),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'AIR / KAOSは特殊属性',
+                        style: TextStyle(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    const _RuleLine('AIR', '数字が相手以上なら引き分け、下回れば負け'),
+                    const _RuleLine('KAOS', 'AIRには数字に関係なく勝つ'),
+                    const _RuleLine('KAOS 0 / 1', '数字5に勝つ'),
+                    const _RuleLine('KAOS 5', '数字1に負け、他属性の5に勝つ'),
+                    const SizedBox(height: 7),
+                    const Text(
+                      'それ以外のKAOS戦は数字を比較。\n同数なら非KAOS側が勝ちます。',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                      ),
+                    ),
+                    const Divider(color: AppColors.goldDark, height: 16),
+                    const _RuleLine('配り方', '全属性を1枚ずつ＋基本属性を1枚。同じ属性・数字の札は1枚だけ'),
+                    const _RuleLine('看破', '相手の属性は、使用済みと自分の手札から絞れる'),
+                    const _RuleLine('最終', '最終ラウンドの決戦は得点2倍'),
+                    if (tutorial) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: MetalActionButton(
+                          key: const Key('attribute-guide-ack'),
+                          title: 'わかった',
+                          compact: true,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              const AttributeCycleDiagram(),
-              const SizedBox(height: 5),
-              const Text(
-                '矢印の先に強い',
-                style: TextStyle(color: AppColors.gold, fontSize: 11),
-              ),
-              const Divider(color: AppColors.goldDark, height: 22),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'AIR / KAOSは特殊属性',
-                  style: TextStyle(
-                    color: AppColors.goldBright,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 7),
-              const _RuleLine('AIR', '数字が相手以上なら引き分け、下回れば負け'),
-              const _RuleLine('KAOS', 'AIRには数字に関係なく勝つ'),
-              const _RuleLine('KAOS 0 / 1', '数字5に勝つ'),
-              const _RuleLine('KAOS 5', '数字1に負け、他属性の5に勝つ'),
-              const SizedBox(height: 7),
-              const Text(
-                'それ以外のKAOS戦は数字を比較。\n同数なら非KAOS側が勝ちます。',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 10),
-              ),
-              if (tutorial) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: MetalActionButton(
-                    key: const Key('attribute-guide-ack'),
-                    title: 'わかった',
-                    compact: true,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

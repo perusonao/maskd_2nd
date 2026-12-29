@@ -19,8 +19,15 @@ class TutorialScreen extends ConsumerWidget {
     final state = ref.watch(tutorialControllerProvider);
     final controller = ref.read(tutorialControllerProvider.notifier);
 
+    void skipToMatch() => Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const GameScreen(mode: GameMode.cpuBeginner),
+      ),
+    );
+
     if (state.step == TutorialStep.intro) {
       return _IntroScreen(
+        onSkip: skipToMatch,
         page: state.introPage,
         onNext: controller.nextIntro,
         onClose: () => Navigator.of(context).pop(),
@@ -28,11 +35,7 @@ class TutorialScreen extends ConsumerWidget {
     }
     if (state.step == TutorialStep.completed) {
       return _TutorialCompleted(
-        onBeginner: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => const GameScreen(mode: GameMode.cpuBeginner),
-          ),
-        ),
+        onBeginner: skipToMatch,
         onHome: () => Navigator.of(context).pop(),
       );
     }
@@ -46,6 +49,7 @@ class TutorialScreen extends ConsumerWidget {
             children: [
               _TrainingHeader(
                 lesson: state.lesson,
+                onSkip: skipToMatch,
                 onClose: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 4),
@@ -376,6 +380,8 @@ class _TutorialDuel extends StatelessWidget {
           GameCardWidget(
             card: state.cpuCard,
             faceDown: !revealed,
+            // 本戦と同じく、自分も出した後は相手の数字だけが見える。
+            showNumber: state.selectedCard != null,
             compact: true,
           ),
           const Row(
@@ -394,14 +400,7 @@ class _TutorialDuel extends StatelessWidget {
               Expanded(child: Divider(color: AppColors.goldDark)),
             ],
           ),
-          GameCardWidget(
-            card: state.selectedCard,
-            faceDown:
-                state.selectedCard != null &&
-                state.result == null &&
-                !state.cardReturned,
-            compact: true,
-          ),
+          GameCardWidget(card: state.selectedCard, compact: true),
           const Text(
             'あなた',
             style: TextStyle(color: AppColors.gold, fontSize: 9),
@@ -663,8 +662,48 @@ class _QuizButton extends StatelessWidget {
   }
 }
 
+class _SkipButton extends StatelessWidget {
+  const _SkipButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 72,
+      height: 44,
+      child: TextButton(
+        key: const Key('tutorial-skip'),
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.goldBright,
+          padding: EdgeInsets.zero,
+        ),
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'スキップ\n対戦へ',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TrainingHeader extends StatelessWidget {
-  const _TrainingHeader({required this.lesson, required this.onClose});
+  const _TrainingHeader({
+    required this.lesson,
+    required this.onClose,
+    required this.onSkip,
+  });
+
+  final VoidCallback onSkip;
 
   final int lesson;
   final VoidCallback onClose;
@@ -676,16 +715,19 @@ class _TrainingHeader extends StatelessWidget {
         Row(
           children: [
             SizedBox(
-              width: 36,
+              width: 72,
               height: 32,
-              child: IconButton(
-                tooltip: '閉じる',
-                padding: EdgeInsets.zero,
-                onPressed: onClose,
-                icon: const Icon(
-                  Icons.close,
-                  color: AppColors.textMuted,
-                  size: 19,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: '閉じる',
+                  padding: EdgeInsets.zero,
+                  onPressed: onClose,
+                  icon: const Icon(
+                    Icons.close,
+                    color: AppColors.textMuted,
+                    size: 19,
+                  ),
                 ),
               ),
             ),
@@ -693,6 +735,7 @@ class _TrainingHeader extends StatelessWidget {
               child: Text(
                 'TRAINING $lesson/7',
                 textAlign: TextAlign.center,
+                maxLines: 1,
                 style: const TextStyle(
                   color: AppColors.goldBright,
                   fontWeight: FontWeight.w800,
@@ -700,7 +743,7 @@ class _TrainingHeader extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 36),
+            _SkipButton(onPressed: onSkip),
           ],
         ),
         Row(
@@ -727,7 +770,10 @@ class _IntroScreen extends StatelessWidget {
     required this.page,
     required this.onNext,
     required this.onClose,
+    required this.onSkip,
   });
+
+  final VoidCallback onSkip;
 
   final int page;
   final VoidCallback onNext;
@@ -744,13 +790,19 @@ class _IntroScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(
-                    key: const Key('intro-close'),
-                    onPressed: onClose,
-                    icon: const Icon(
-                      Icons.close,
-                      color: AppColors.textMuted,
-                      size: 19,
+                  SizedBox(
+                    width: 72,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        key: const Key('intro-close'),
+                        onPressed: onClose,
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppColors.textMuted,
+                          size: 19,
+                        ),
+                      ),
                     ),
                   ),
                   Expanded(
@@ -765,7 +817,7 @@ class _IntroScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48),
+                  _SkipButton(onPressed: onSkip),
                 ],
               ),
               Row(
@@ -820,6 +872,30 @@ class _IntroScreen extends StatelessWidget {
   }
 }
 
+/// 高さが足りない端末では内容を縮小し、スクロールなしで収める。
+class _FitHeight extends StatelessWidget {
+  const _FitHeight({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.maxWidth,
+            maxWidth: constraints.maxWidth,
+            minHeight: constraints.maxHeight,
+          ),
+          child: IntrinsicHeight(child: child),
+        ),
+      ),
+    );
+  }
+}
+
 class _IntroBody extends StatelessWidget {
   const _IntroBody({required this.page});
 
@@ -830,102 +906,107 @@ class _IntroBody extends StatelessWidget {
     return OrnatePanel(
       highlighted: page == 4,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      child: switch (page) {
-        1 => const Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Text(
-              'お互いに0〜5の6枚の仮面を持ち、\n毎回1枚を裏向きで場に出します。',
-              textAlign: TextAlign.center,
-            ),
-            _FaceDownDuel(),
-            Text('相手が何を出したのかを考えながら\n勝負してください。', textAlign: TextAlign.center),
-          ],
-        ),
-        2 => const Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Text('仮面を出したら、\n「決戦」か「撤退」を選びます。', textAlign: TextAlign.center),
-            _IntroAction(
-              icon: Icons.colorize,
-              title: '決戦',
-              detail: 'カードを公開して勝負',
-            ),
-            _IntroAction(
-              icon: Icons.smoke_free_outlined,
-              title: '撤退',
-              detail: '手札へ戻す　1試合2回',
-              danger: true,
-            ),
-            Text('撤退は、大切なカードを\n後の勝負へ残す戦略です。', textAlign: TextAlign.center),
-          ],
-        ),
-        3 => const Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Text('決戦に勝つと、\n相手カードの数字が得点になります。', textAlign: TextAlign.center),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GameCardWidget(
-                  card: GameCard(attribute: CardAttribute.sun, number: 4),
-                  compact: true,
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 15),
-                  child: Text(
-                    'WIN\nVS',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.goldBright),
+      child: _FitHeight(
+        child: switch (page) {
+          1 => const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Text(
+                'お互いに0〜5の6枚の仮面を持ち、\n毎回1枚を裏向きで場に出します。',
+                textAlign: TextAlign.center,
+              ),
+              _FaceDownDuel(),
+              Text(
+                '出した後は相手の数字だけが見えます。\n隠れた属性を読んで勝負します。',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+          2 => const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Text('仮面を出したら、\n「決戦」か「撤退」を選びます。', textAlign: TextAlign.center),
+              _IntroAction(
+                icon: Icons.colorize,
+                title: '決戦',
+                detail: 'カードを公開して勝負',
+              ),
+              _IntroAction(
+                icon: Icons.smoke_free_outlined,
+                title: '撤退',
+                detail: '手札へ戻す　1試合2回',
+                danger: true,
+              ),
+              Text('撤退は、大切なカードを\n後の勝負へ残す戦略です。', textAlign: TextAlign.center),
+            ],
+          ),
+          3 => const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Text('決戦に勝つと、\n相手カードの数字が得点になります。', textAlign: TextAlign.center),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GameCardWidget(
+                    card: GameCard(attribute: CardAttribute.sun, number: 4),
+                    compact: true,
                   ),
-                ),
-                GameCardWidget(
-                  card: GameCard(attribute: CardAttribute.moon, number: 5),
-                  compact: true,
-                ),
-              ],
-            ),
-            Text(
-              '相手の「5」 → +5 pt',
-              style: TextStyle(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w900,
-                fontSize: 17,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 15),
+                    child: Text(
+                      'WIN\nVS',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.goldBright),
+                    ),
+                  ),
+                  GameCardWidget(
+                    card: GameCard(attribute: CardAttribute.moon, number: 5),
+                    compact: true,
+                  ),
+                ],
               ),
-            ),
-            Text('高い数字は強いぶん、\n倒されるリスクも大きい。', textAlign: TextAlign.center),
-          ],
-        ),
-        _ => const Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Icon(Icons.visibility_outlined, color: AppColors.gold, size: 38),
-            Text(
-              '相手が撤退した。',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-            ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                _ThoughtChip('強いカードを守った？'),
-                _ThoughtChip('奇襲を警戒した？'),
-                _ThoughtChip('次も撤退する？'),
-              ],
-            ),
-            Text('相手の行動から意図を読み、\n次の一手を考える。', textAlign: TextAlign.center),
-            Text(
-              'それがMASKDです。',
-              style: TextStyle(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w800,
-                fontSize: 20,
+              Text(
+                '相手の「5」 → +5 pt',
+                style: TextStyle(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 17,
+                ),
               ),
-            ),
-          ],
-        ),
-      },
+              Text('高い数字は強いぶん、\n倒されるリスクも大きい。', textAlign: TextAlign.center),
+            ],
+          ),
+          _ => const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Icon(Icons.visibility_outlined, color: AppColors.gold, size: 38),
+              Text(
+                '相手が撤退した。',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  _ThoughtChip('強いカードを守った？'),
+                  _ThoughtChip('奇襲を警戒した？'),
+                  _ThoughtChip('次も撤退する？'),
+                ],
+              ),
+              Text('相手の行動から意図を読み、\n次の一手を考える。', textAlign: TextAlign.center),
+              Text(
+                'それがMASKDです。',
+                style: TextStyle(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                ),
+              ),
+            ],
+          ),
+        },
+      ),
     );
   }
 }
@@ -1131,7 +1212,7 @@ class _SummaryLine extends StatelessWidget {
 }
 
 String _resultMessage(TutorialState state) => switch (state.lesson) {
-  1 => state.page == 0 ? '仮面を場に出せました。' : '毎回、手札から1枚を選びます。',
+  1 => state.page == 0 ? '仮面を場に出せました。' : '毎回1枚を選びます。\n出した後は、相手の数字だけが見えます。',
   2 => state.page == 0 ? 'SUNの勝利！' : 'SUNはMOONに強い。',
   3 => state.page == 0 ? 'あなたの勝利！' : '5 > 2\n同じ属性なら数字が大きい方が勝ちます。',
   4 => switch (state.page) {
@@ -1151,12 +1232,12 @@ String _resultMessage(TutorialState state) => switch (state.lesson) {
     2 => '勝つと、相手カードの数字が得点になります。',
     3 => '高い数字は強い。',
     4 => 'しかし――',
-    _ => '倒されると相手に大きな得点。\n強いカードをいつ出すかも重要です。',
+    _ => '強いカードをいつ出すかも重要です。\n最終ラウンドの決戦は得点2倍。',
   },
   7 =>
     state.page == 0
         ? 'READ SUCCESS　ゼファの守りを見抜いた！'
-        : '観察 → 推理 → 行動 → 結果\nこの流れがMASKDです。',
+        : '観察 → 推理 → 行動 → 結果。\n本戦では使用済みから属性を絞る「看破」も。',
   _ => '',
 };
 

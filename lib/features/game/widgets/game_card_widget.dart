@@ -6,6 +6,7 @@ class GameCardWidget extends StatelessWidget {
   const GameCardWidget({
     required this.card,
     this.faceDown = false,
+    this.showNumber = false,
     this.compact = false,
     this.selected = false,
     this.onTap,
@@ -14,6 +15,9 @@ class GameCardWidget extends StatelessWidget {
 
   final GameCard? card;
   final bool faceDown;
+
+  /// 裏向きでも数字だけを公開する（属性は隠す）。
+  final bool showNumber;
   final bool compact;
   final bool selected;
   final VoidCallback? onTap;
@@ -23,12 +27,16 @@ class GameCardWidget extends StatelessWidget {
     final width = compact ? 38.0 : 62.0;
     final height = compact ? 50.0 : 86.0;
     final attribute = card?.attribute;
-    final color = attribute == null ? Colors.blueGrey : _color(attribute);
+    final color = attribute == null
+        ? Colors.blueGrey
+        : attributeColor(attribute);
 
     return Semantics(
       button: onTap != null,
       label: faceDown
-          ? '裏向きのカード'
+          ? (showNumber && card != null
+                ? '属性が隠れたカード 数字 ${card!.number}'
+                : '裏向きのカード')
           : '${attribute?.label ?? ''} ${card?.number ?? ''}'
                 '${attribute == CardAttribute.air ? ' 数字が相手以上なら引き分け、下回れば負け' : ''}',
       child: GestureDetector(
@@ -68,7 +76,9 @@ class GameCardWidget extends StatelessWidget {
             foregroundPainter: _CardFramePainter(
               color: faceDown ? AppColors.goldDark : color,
             ),
-            child: faceDown
+            child: faceDown && showNumber && card != null
+                ? _hiddenWithNumber()
+                : faceDown
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -98,7 +108,7 @@ class GameCardWidget extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _attributeIcon(attribute),
+                            attributeIcon(attribute),
                             color: color,
                             size: compact ? 10 : 14,
                           ),
@@ -140,7 +150,33 @@ class GameCardWidget extends StatelessWidget {
     );
   }
 
-  Color _color(CardAttribute attribute) => switch (attribute) {
+  Widget _hiddenWithNumber() => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.theater_comedy,
+            size: compact ? 16 : 26,
+            color: AppColors.gold,
+          ),
+          Text(
+            '${card!.number}',
+            key: const Key('hidden-card-number'),
+            style: TextStyle(
+              color: AppColors.ivory,
+              fontSize: compact ? 22 : 34,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  static Color attributeColor(CardAttribute attribute) => switch (attribute) {
     CardAttribute.sun => const Color(0xFFF2B544),
     CardAttribute.moon => const Color(0xFF9DBBE0),
     CardAttribute.dark => const Color(0xFFB184D5),
@@ -148,14 +184,15 @@ class GameCardWidget extends StatelessWidget {
     CardAttribute.kaos => const Color(0xFFE06872),
   };
 
-  IconData _attributeIcon(CardAttribute? attribute) => switch (attribute) {
-    CardAttribute.sun => Icons.wb_sunny_outlined,
-    CardAttribute.moon => Icons.nightlight_outlined,
-    CardAttribute.dark => Icons.blur_on,
-    CardAttribute.air => Icons.air,
-    CardAttribute.kaos => Icons.change_history,
-    _ => Icons.theater_comedy_outlined,
-  };
+  static IconData attributeIcon(CardAttribute? attribute) =>
+      switch (attribute) {
+        CardAttribute.sun => Icons.wb_sunny_outlined,
+        CardAttribute.moon => Icons.nightlight_outlined,
+        CardAttribute.dark => Icons.blur_on,
+        CardAttribute.air => Icons.air,
+        CardAttribute.kaos => Icons.change_history,
+        _ => Icons.theater_comedy_outlined,
+      };
 }
 
 class _CardFramePainter extends CustomPainter {
